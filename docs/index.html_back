@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VINE - Autenticación Facial</title>
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --danger: #cf222e;
+      --danger-bg: #ffebe9;
+      --success: #1a7f37;
+      --success-bg: #dafbe1;
+      --radius: 8px;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      --focus: 0 0 0 3px rgba(9, 105, 218, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .video-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 0;
+    }
+
+    video, canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #111;
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: none;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    #aligned { display: none; }
+
+    .controls {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      height: 40px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    input:disabled, select:disabled {
+      background: #f6f8fa;
+      color: #8c959f;
+      cursor: not-allowed;
+    }
+
+    .btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f3f4f6;
+    }
+
+    .form-alert {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .form-alert.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #aceebb;
+    }
+
+    .form-alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #ffcecb;
+    }
+
+    .result-card {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .result-card h3 {
+      font-size: 1.15rem;
+      margin: 0 0 12px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .result-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .result-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .result-value {
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fafbfc;
+      font-size: 0.95rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+    }
+
+    .result-value.empty {
+      color: var(--muted);
+    }
+
+    #status {
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        margin: 12px auto;
+        padding: 0 12px 32px;
+      }
+
+      h1 {
+        font-size: 1.35rem;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .video-wrap, video, canvas {
+        width: 100%;
+      }
+
+      .btns button {
+        flex: 1 1 auto;
+      }
+
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Autenticación facial</h1>
+
+    <div class="card">
+      <div class="controls">
+        <label style="display: none;">idcia:
+          <input id="idcia" type="number" value="1" placeholder="idcia"  />
+        </label>
+
+        <label id="cameraLabel">Cámara:
+          <select id="cameraSelect" disabled></select>
+        </label>
+
+        <label id="fileLabel" class="file-row" style="display:none;">Archivo de imagen:
+          <input id="imageInput" type="file" accept="image/*" disabled />
+        </label>
+      </div>
+
+      <div class="btns">
+        <button id="btnMode" disabled style="display:none;">Cambiar a Modo Imagen</button>
+        <button id="btnCapture" disabled style="display:none;">Capturar y generar embedding</button>
+        <button id="btnSearch" disabled style="display:none;">Consultar</button>
+        <button id="btnToggle" disabled>Detener Escaneo</button>
+      </div>
+
+      <p id="status">Estado: esperando inicio</p>
+
+      <div class="row">
+        <div class="video-wrap" id="videoWrap">
+          <video id="video" width="320" height="240" autoplay playsinline muted></video>
+          <canvas id="overlay" width="320" height="240"></canvas>
+        </div>
+
+        <div id="imageWrap" style="display:none;">
+          <img id="imagePreview" alt="Previsualización de imagen" />
+          <canvas id="imageOverlay"></canvas>
+        </div>
+
+        <canvas id="aligned" width="112" height="112"></canvas>
+      </div>
+
+      <div class="result-card" id="resultCard" hidden>
+        <h3>Datos de autenticación</h3>
+
+        <div class="result-grid">
+          <div class="result-field full">
+            <label>Nombre completo</label>
+            <div class="result-value" id="resNombre">—</div>
+          </div>
+
+          <div class="result-field">
+            <label>Documento</label>
+            <div class="result-value" id="resDocumento">—</div>
+          </div>
+
+          <div class="result-field">
+            <label>Mecanismo de autenticación</label>
+            <div class="result-value" id="resMecanismo">—</div>
+          </div>
+
+          <div class="result-field full">
+            <label>Hora de autenticación</label>
+            <div class="result-value" id="resHora">—</div>
+          </div>
+        </div>
+
+        <div id="resultAlert" class="form-alert" hidden></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.mjs";
+
+    const statusEl = document.getElementById("status");
+    const videoEl = document.getElementById("video");
+    const canvasEl = document.getElementById("aligned");
+    const overlayEl = document.getElementById("overlay");
+    const overlayCtx = overlayEl.getContext("2d");
+    const cameraSelectEl = document.getElementById("cameraSelect");
+    const imageInputEl = document.getElementById("imageInput");
+    const imagePreviewEl = document.getElementById("imagePreview");
+    const imageOverlayEl = document.getElementById("imageOverlay");
+    const imageOverlayCtx = imageOverlayEl.getContext("2d");
+    const cameraLabelEl = document.getElementById("cameraLabel");
+    const fileLabelEl = document.getElementById("fileLabel");
+    const videoWrapEl = document.getElementById("videoWrap");
+    const imageWrapEl = document.getElementById("imageWrap");
+    const btnModeEl = document.getElementById("btnMode");
+    const btnCaptureEl = document.getElementById("btnCapture");
+    const btnSearchEl = document.getElementById("btnSearch");
+    const btnToggleEl = document.getElementById("btnToggle");
+    const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+
+    const resultCard = document.getElementById("resultCard");
+    const resNombre = document.getElementById("resNombre");
+    const resDocumento = document.getElementById("resDocumento");
+    const resMecanismo = document.getElementById("resMecanismo");
+    const resHora = document.getElementById("resHora");
+    const resultAlert = document.getElementById("resultAlert");
+
+    let landmarker = null;
+    let session = null;
+    let lastEmbedding = null;
+    let mediaStream = null;
+    let scanningEnabled = false;
+    let currentMode = "VIDEO";
+
+    const MODEL_CACHE = "vine-models-v1";
+    const STABLE_FRAMES = 5;
+    const COOLDOWN_MS = 3000;
+    const DETECT_INTERVAL_MS = 250;
+
+    let autoDetectTimer = null;
+    let consecutiveDetections = 0;
+    let lastSentAt = 0;
+
+    const setStatus = (msg) => { statusEl.textContent = "Estado: " + msg; };
+
+    const showResultAlert = (message, type) => {
+      resultAlert.textContent = message;
+      resultAlert.hidden = false;
+      resultAlert.classList.remove("success", "error");
+      resultAlert.classList.add(type === "success" ? "success" : "error");
+    };
+
+    const hideResultAlert = () => {
+      resultAlert.hidden = true;
+      resultAlert.textContent = "";
+      resultAlert.classList.remove("success", "error");
+    };
+
+    const formatHora = (date = new Date()) => {
+      return date.toLocaleTimeString("es-VE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+    };
+
+    const mecanismoLabel = (tipo) => {
+      if (!tipo) return "Rostro";
+      const t = String(tipo).toLowerCase();
+      if (t === "facialembedding" || t === "facial" || t === "rostro") return "Rostro";
+      if (t === "rfid" || t === "carnet" || t === "tarjeta") return "Carnet";
+      return tipo;
+    };
+
+    // Limpia los datos del formulario de resultado
+    const limpiarResultado = (mostrarCard = true) => {
+      resNombre.textContent = "—";
+      resDocumento.textContent = "—";
+      resMecanismo.textContent = "—";
+      resHora.textContent = "—";
+      hideResultAlert();
+
+      if (mostrarCard) {
+        resultCard.hidden = false;
+        showResultAlert("Rostro no identificado.", "error");
+      } else {
+        resultCard.hidden = true;
+      }
+    };
+
+    const pintarResultado = (data, fallbackTipo) => {
+      resultCard.hidden = false;
+      hideResultAlert();
+
+      const registro = (data && typeof data === "object")
+        ? (data.result || data.data || data)
+        : {};
+
+      const nombre = registro.nombrecompleto || registro.nombre || "";
+      const tipnip = registro.tipnip || "";
+      const codnip = registro.codnip || "";
+      const tipo = registro.tipo || fallbackTipo || "facialEmbedding";
+      const hora = registro.hora || registro.fecha || formatHora();
+
+      if (!nombre) {
+        // Respuesta sin datos de persona → limpiar formulario
+        limpiarResultado(true);
+        return;
+      }
+
+      resNombre.textContent = nombre;
+      resDocumento.textContent = (tipnip || codnip) ? `${tipnip}${codnip}` : "—";
+      resMecanismo.textContent = mecanismoLabel(tipo);
+      resHora.textContent = hora || "—";
+
+      showResultAlert("Autenticación exitosa.", "success");
+    };
+
+    function l2Normalize(vec) {
+      let sum = 0;
+      for (let i = 0; i < vec.length; i++) sum += vec[i] * vec[i];
+      const norm = Math.sqrt(sum) || 1;
+      return Array.from(vec, (v) => v / norm);
+    }
+
+    function canvasToNCHWTensor(canvas) {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, 112, 112);
+      const chw = new Float32Array(3 * 112 * 112);
+      const plane = 112 * 112;
+      for (let i = 0; i < plane; i++) {
+        const r = data[i * 4];
+        const g = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+        chw[i] = (r - 127.5) / 128.0;
+        chw[plane + i] = (g - 127.5) / 128.0;
+        chw[2 * plane + i] = (b - 127.5) / 128.0;
+      }
+      return new ort.Tensor("float32", chw, [1, 3, 112, 112]);
+    }
+
+    async function fetchModelWithCache(url) {
+      let cache = null;
+      try {
+        if (typeof caches !== "undefined") {
+          cache = await caches.open(MODEL_CACHE);
+          const cached = await cache.match(url);
+          if (cached) {
+            console.log("Modelo ONNX cargado desde caché");
+            return await cached.arrayBuffer();
+          }
+        }
+      } catch (err) {
+        console.debug("Cache API no disponible, se descargará directamente", err);
+        cache = null;
+      }
+
+      const response = await fetch(url, { mode: "cors" });
+      if (!response.ok) {
+        throw new Error(`Error al descargar modelo: HTTP ${response.status}`);
+      }
+
+      if (cache) {
+        try {
+          await cache.put(url, response.clone());
+        } catch (err) {
+          console.debug("Fallo al escribir en caché, se continúa con la inferencia", err);
+        }
+      }
+
+      return await response.arrayBuffer();
+    }
+
+    function calcularBBoxDesdeDimensiones(lm, width, height) {
+      let minX = 1, minY = 1, maxX = 0, maxY = 0;
+      for (const p of lm) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const padX = (maxX - minX) * 0.15;
+      const padY = (maxY - minY) * 0.15;
+      const sx = Math.max(0, (minX - padX) * width);
+      const sy = Math.max(0, (minY - padY) * height);
+      const sw = Math.min(width - sx, (maxX - minX + padX * 2) * width);
+      const sh = Math.min(height - sy, (maxY - minY + padY * 2) * height);
+      return { sx, sy, sw, sh };
+    }
+
+    function calcularBBox(lm) {
+      return calcularBBoxDesdeDimensiones(lm, videoEl.videoWidth, videoEl.videoHeight);
+    }
+
+    function dibujarOverlayVideo(lm) {
+      if (overlayEl.width !== videoEl.videoWidth || overlayEl.height !== videoEl.videoHeight) {
+        overlayEl.width = videoEl.videoWidth || 320;
+        overlayEl.height = videoEl.videoHeight || 240;
+      }
+      overlayCtx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+      if (!lm) return;
+
+      const { sx, sy, sw, sh } = calcularBBox(lm);
+      const cx = sx + sw / 2;
+      const cy = sy + sh / 2;
+
+      overlayCtx.lineWidth = 3;
+      overlayCtx.strokeStyle = "#00e676";
+      overlayCtx.beginPath();
+      overlayCtx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+      overlayCtx.stroke();
+    }
+
+    function dibujarOverlayImagen(lm) {
+      const w = imagePreviewEl.naturalWidth;
+      const h = imagePreviewEl.naturalHeight;
+      if (!w || !h) return;
+
+      if (imageOverlayEl.width !== w || imageOverlayEl.height !== h) {
+        imageOverlayEl.width = w;
+        imageOverlayEl.height = h;
+      }
+      imageOverlayCtx.clearRect(0, 0, w, h);
+      if (!lm) return;
+
+      const { sx, sy, sw, sh } = calcularBBoxDesdeDimensiones(lm, w, h);
+      const cx = sx + sw / 2;
+      const cy = sy + sh / 2;
+
+      imageOverlayCtx.lineWidth = Math.max(2, Math.round(w / 300));
+      imageOverlayCtx.strokeStyle = "#00e676";
+      imageOverlayCtx.beginPath();
+      imageOverlayCtx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+      imageOverlayCtx.stroke();
+    }
+
+    async function capturarEmbeddingVideo() {
+      if (!landmarker || !session) return null;
+
+      const res = landmarker.detectForVideo(videoEl, performance.now());
+      const lm = res.faceLandmarks?.[0];
+      dibujarOverlayVideo(lm);
+      if (!lm) {
+        setStatus("no se detectó ningún rostro");
+        return null;
+      }
+
+      const { sx, sy, sw, sh } = calcularBBox(lm);
+      ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, 112, 112);
+
+      const inputName = session.inputNames[0];
+      const tensor = canvasToNCHWTensor(canvasEl);
+      const outputs = await session.run({ [inputName]: tensor });
+      const rawEmb = outputs[session.outputNames[0]].data;
+
+      lastEmbedding = l2Normalize(rawEmb);
+      return lastEmbedding;
+    }
+
+    async function capturarEmbeddingImagen() {
+      if (!landmarker || !session) return null;
+      if (!imagePreviewEl.src || !imagePreviewEl.naturalWidth) {
+        setStatus("selecciona una imagen primero");
+        return null;
+      }
+
+      const res = landmarker.detect(imagePreviewEl);
+      const lm = res.faceLandmarks?.[0];
+      dibujarOverlayImagen(lm);
+      if (!lm) {
+        setStatus("no se detectó ningún rostro en la imagen");
+        return null;
+      }
+
+      const { sx, sy, sw, sh } = calcularBBoxDesdeDimensiones(
+        lm,
+        imagePreviewEl.naturalWidth,
+        imagePreviewEl.naturalHeight
+      );
+      ctx.drawImage(imagePreviewEl, sx, sy, sw, sh, 0, 0, 112, 112);
+
+      const inputName = session.inputNames[0];
+      const tensor = canvasToNCHWTensor(canvasEl);
+      const outputs = await session.run({ [inputName]: tensor });
+      const rawEmb = outputs[session.outputNames[0]].data;
+
+      lastEmbedding = l2Normalize(rawEmb);
+      return lastEmbedding;
+    }
+
+    async function capturarEmbedding() {
+      if (currentMode === "IMAGE") {
+        return await capturarEmbeddingImagen();
+      }
+      return await capturarEmbeddingVideo();
+    }
+
+    async function autoDetectLoop() {
+      if (currentMode !== "VIDEO") return;
+      if (!scanningEnabled) return;
+      if (!landmarker || !session) return;
+
+      const now = Date.now();
+
+      const res = landmarker.detectForVideo(videoEl, performance.now());
+      const lm = res.faceLandmarks?.[0];
+      dibujarOverlayVideo(lm);
+
+      if (now - lastSentAt < COOLDOWN_MS) return;
+
+      if (!lm) {
+        consecutiveDetections = 0;
+        setStatus("buscando rostro...");
+        return;
+      }
+
+      consecutiveDetections++;
+      setStatus(`rostro detectado (${consecutiveDetections}/${STABLE_FRAMES})`);
+
+      if (consecutiveDetections < STABLE_FRAMES) return;
+
+      consecutiveDetections = 0;
+      lastSentAt = now;
+
+      setStatus("procesando rostro...");
+      try {
+        const embedding = await capturarEmbeddingVideo();
+        if (!embedding) return;
+
+        const payload = {
+          idcia: Number(document.getElementById("idcia").value) || 1,
+          embedding,
+        };
+
+        const resultado = await accessEmbedding(payload);
+        console.log("Resultado automático:", resultado);
+        pintarResultado(resultado, "facialEmbedding");
+        setStatus("rostro procesado ✅");
+      } catch (err) {
+        console.error("Falló auto-detección:", err.message, err.body);
+        // Rostro no identificado o error → limpiar formulario de resultado
+        limpiarResultado(true);
+        setStatus("rostro no identificado");
+      }
+    }
+
+    btnCaptureEl.onclick = async () => {
+      const embedding = await capturarEmbedding();
+      if (!embedding) return;
+
+      const payload = {
+        idcia: Number(document.getElementById("idcia").value) || 1,
+        embedding,
+      };
+
+      setStatus(`embedding generado (dim=${embedding.length})`);
+      btnSearchEl.disabled = false;
+    };
+
+    btnSearchEl.onclick = async () => {
+      const embedding = await capturarEmbedding();
+      if (!embedding) return;
+
+      const payload = {
+        idcia: Number(document.getElementById("idcia").value) || 1,
+        embedding,
+      };
+
+      setStatus(`embedding generado (dim=${embedding.length})`);
+
+      try {
+        const resultado = await accessEmbedding(payload);
+        pintarResultado(resultado, "facialEmbedding");
+        setStatus("consulta realizada ✅");
+      } catch (err) {
+        console.error("Falló:", err.message, err.body);
+        limpiarResultado(true);
+        setStatus("rostro no identificado");
+      }
+    };
+
+    imageInputEl.onchange = async () => {
+      const file = imageInputEl.files?.[0];
+      if (!file) return;
+
+      setStatus("cargando imagen...");
+      const objectUrl = URL.createObjectURL(file);
+
+      try {
+        await new Promise((resolve, reject) => {
+          imagePreviewEl.onload = () => resolve();
+          imagePreviewEl.onerror = () => reject(new Error("No se pudo cargar la imagen"));
+          imagePreviewEl.src = objectUrl;
+        });
+
+        imageOverlayEl.width = imagePreviewEl.naturalWidth;
+        imageOverlayEl.height = imagePreviewEl.naturalHeight;
+        imageOverlayCtx.clearRect(0, 0, imagePreviewEl.naturalWidth, imagePreviewEl.naturalHeight);
+
+        if (currentMode === "IMAGE" && landmarker) {
+          const res = landmarker.detect(imagePreviewEl);
+          const lm = res.faceLandmarks?.[0];
+          dibujarOverlayImagen(lm);
+          if (!lm) {
+            setStatus("imagen cargada, pero no se detectó rostro");
+          } else {
+            setStatus("imagen cargada y rostro detectado");
+          }
+        } else {
+          setStatus("imagen cargada");
+        }
+      } catch (err) {
+        setStatus("error al cargar imagen: " + err.message);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+
+    async function listarCamaras() {
+      try {
+        if (!navigator.mediaDevices?.enumerateDevices) {
+          cameraSelectEl.disabled = true;
+          return;
+        }
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === "videoinput");
+        if (cams.length === 0) {
+          cameraSelectEl.disabled = true;
+          return;
+        }
+        cameraSelectEl.innerHTML = "";
+        cams.forEach((cam, idx) => {
+          const opt = document.createElement("option");
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Cámara ${idx + 1}`;
+          cameraSelectEl.appendChild(opt);
+        });
+        cameraSelectEl.disabled = false;
+      } catch (err) {
+        console.debug("No se pudieron enumerar cámaras", err);
+        cameraSelectEl.disabled = true;
+      }
+    }
+
+    async function abrirCamara(deviceId) {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("getUserMedia no disponible (¿contexto no seguro?)");
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+
+      const constraints = deviceId
+        ? { video: { deviceId: { exact: deviceId }, width: 640, height: 480 }, audio: false }
+        : { video: { facingMode: "user", width: 640, height: 480 }, audio: false };
+
+      mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      videoEl.srcObject = mediaStream;
+      await videoEl.play();
+
+      const track = mediaStream.getVideoTracks()[0];
+      const settings = track.getSettings?.();
+      if (settings?.deviceId && cameraSelectEl.value !== settings.deviceId) {
+        cameraSelectEl.value = settings.deviceId;
+      }
+    }
+
+    cameraSelectEl.onchange = async () => {
+      try {
+        setStatus("cambiando cámara...");
+        await abrirCamara(cameraSelectEl.value);
+        setStatus(scanningEnabled ? "escaneo activo" : "escaneo detenido");
+      } catch (err) {
+        setStatus("error al cambiar cámara: " + err.message);
+      }
+    };
+
+    async function cambiarModo(nuevoModo) {
+      if (!landmarker) {
+        setStatus("landmarker aún no está listo");
+        return;
+      }
+      if (nuevoModo === currentMode) return;
+
+      setStatus(`cambiando a modo ${nuevoModo}...`);
+
+      if (currentMode === "VIDEO") {
+        detenerEscaneo();
+      }
+
+      await landmarker.setOptions({ runningMode: nuevoModo });
+      currentMode = nuevoModo;
+
+      if (nuevoModo === "IMAGE") {
+        cameraLabelEl.style.display = "none";
+        fileLabelEl.style.display = "inline-flex";
+        videoWrapEl.style.display = "none";
+        imageWrapEl.style.display = "inline-block";
+
+        imageInputEl.disabled = false;
+        btnCaptureEl.disabled = false;
+        btnSearchEl.disabled = true;
+        btnToggleEl.disabled = true;
+        btnModeEl.textContent = "Cambiar a Modo Cámara";
+        setStatus("modo IMAGE: selecciona una imagen");
+      } else {
+        cameraLabelEl.style.display = "inline-flex";
+        fileLabelEl.style.display = "none";
+        videoWrapEl.style.display = "inline-block";
+        imageWrapEl.style.display = "none";
+
+        imageInputEl.disabled = true;
+        btnToggleEl.disabled = false;
+        btnModeEl.textContent = "Cambiar a Modo Imagen";
+
+        try {
+          await abrirCamara(cameraSelectEl.value || undefined);
+          scanningEnabled = true;
+          consecutiveDetections = 0;
+          if (!autoDetectTimer) {
+            autoDetectTimer = setInterval(autoDetectLoop, DETECT_INTERVAL_MS);
+          }
+          btnCaptureEl.disabled = false;
+          btnSearchEl.disabled = false;
+          btnToggleEl.textContent = "Detener Escaneo";
+          setStatus("modo VIDEO: escaneo activo");
+        } catch (err) {
+          setStatus("modo VIDEO, pero cámara no disponible: " + err.message);
+          btnCaptureEl.disabled = true;
+          btnSearchEl.disabled = true;
+          btnToggleEl.disabled = true;
+        }
+      }
+    }
+
+    btnModeEl.onclick = async () => {
+      const nuevo = currentMode === "VIDEO" ? "IMAGE" : "VIDEO";
+      try {
+        await cambiarModo(nuevo);
+      } catch (err) {
+        console.error("Error cambiando modo:", err);
+        setStatus("error al cambiar modo: " + err.message);
+      }
+    };
+
+    async function iniciarEscaneo() {
+      if (scanningEnabled) return;
+      if (currentMode !== "VIDEO") return;
+
+      if (!mediaStream) {
+        setStatus("solicitando cámara...");
+        await abrirCamara(cameraSelectEl.value || undefined);
+      }
+
+      scanningEnabled = true;
+      consecutiveDetections = 0;
+
+      if (!autoDetectTimer) {
+        autoDetectTimer = setInterval(autoDetectLoop, DETECT_INTERVAL_MS);
+      }
+
+      btnCaptureEl.disabled = false;
+      btnSearchEl.disabled = false;
+      btnToggleEl.textContent = "Detener Escaneo";
+      setStatus("escaneo activo");
+    }
+
+    function detenerEscaneo() {
+      scanningEnabled = false;
+
+      if (autoDetectTimer) {
+        clearInterval(autoDetectTimer);
+        autoDetectTimer = null;
+      }
+      consecutiveDetections = 0;
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      videoEl.srcObject = null;
+
+      overlayCtx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+
+      btnCaptureEl.disabled = true;
+      btnSearchEl.disabled = true;
+      btnToggleEl.textContent = "Habilitar Escaneo";
+      setStatus("escaneo detenido");
+    }
+
+    btnToggleEl.onclick = async () => {
+      try {
+        if (currentMode !== "VIDEO") return;
+        if (scanningEnabled) {
+          detenerEscaneo();
+        } else {
+          await iniciarEscaneo();
+        }
+      } catch (err) {
+        setStatus("error: " + err.message);
+      }
+    };
+
+    async function inicializar() {
+      try {
+        setStatus("cargando MediaPipe...");
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        landmarker = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU",
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+        });
+
+        setStatus("cargando modelo ONNX...");
+        const modelUrl = "https://apivine.yepezg.com/shoot/w600k_r50.onnx";
+        const modelBytes = await fetchModelWithCache(modelUrl);
+        session = await ort.InferenceSession.create(modelBytes, {
+          executionProviders: ["wasm"],
+        });
+
+        btnModeEl.disabled = false;
+
+        try {
+          setStatus("solicitando cámara...");
+          await abrirCamara();
+          await listarCamaras();
+          btnToggleEl.disabled = false;
+          await iniciarEscaneo();
+        } catch (camErr) {
+          console.warn("No se pudo abrir cámara:", camErr.message);
+          await cambiarModo("IMAGE");
+          setStatus("cámara no disponible (" + camErr.message + "). Usa el modo Imagen.");
+        }
+      } catch (err) {
+        setStatus("error: " + err.message);
+      }
+    }
+
+    async function accessEmbedding(payload) {
+      const baseUrl = "";
+      const url = `${baseUrl}/access_embedding`;
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const text = await response.text();
+        let data;
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch (e) {
+          data = { raw: text };
+        }
+
+        if (!response.ok) {
+          const err = new Error(`HTTP ${response.status} ${response.statusText}`);
+          err.status = response.status;
+          err.body = data;
+          throw err;
+        }
+
+        return data;
+      } catch (err) {
+        console.error("[accessEmbedding] Error:", err.message, err.body || "");
+        throw err;
+      }
+    }
+
+    inicializar();
+  </script>
+</body>
+</html>

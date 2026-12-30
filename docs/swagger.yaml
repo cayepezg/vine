@@ -1,0 +1,804 @@
+swagger: "2.0"
+info:
+  title: API VINE
+  description: Especificación para la gestión VINE
+  version: "1.0.0"
+# basePath: /
+schemes:
+  - http
+  - https
+consumes:
+  - application/json
+produces:
+  - application/json
+
+paths:
+
+  /cia:
+    post:
+      summary: Crear una compañía
+      description: Crea un registro en vin_cia junto con su persona asociada (CiaWrap).
+      operationId: createCia
+      tags:
+        - Cia
+      parameters:
+        - in: body
+          name: body
+          description: Datos de la compañía y su persona asociada
+          required: true
+          schema:
+            $ref: "#/definitions/CiaWrap"
+      responses:
+        200:
+          description: Compañía creada correctamente
+          schema:
+            $ref: "#/definitions/CiaWrap"
+        400:
+          description: Error en los datos enviados o fallo en la creación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /cia_full_persona:
+    post:
+      summary: Crear/Modifica una persona y su vinculación persona-compañía
+      description: Crea un registro en persona y luego lo asocia a vin_persona
+      operationId: createFullPersona
+      tags:
+        - Cia
+      parameters:
+        - in: body
+          name: body
+          description: Datos de la vinculación persona-compañía
+          required: true
+          schema:
+            $ref: "#/definitions/VinPersonaWrap"
+      responses:
+        200:
+          description: Vinculación creada correctamente
+          schema:
+            $ref: "#/definitions/VinPersonaWrap"
+        400:
+          description: Error en los datos enviados o fallo en la creación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /cia_full_persona/list:
+    post:
+      tags:
+        - Cia
+      summary: Lista paginada de personas asociadas a una compañía
+      description: Devuelve una lista paginada de registros de personas asociadas a una compañia
+      parameters:
+        - in: body
+          name: body
+          description: Parámetros opcionales de paginación
+          required: false
+          schema:
+            allOf:
+              - $ref: '#/definitions/ListRequest'
+              - type: object
+                properties:
+                  idcia:
+                    type: integer
+                    description: Identificador único de la compañía
+                    example: 1
+                  codnip:
+                    type: string
+                    description: Número de identificación personal
+                    example: "15160559"
+                  nombre:
+                    type: string
+                    description: Nombre de la persona a buscar (operador ilike sobre el nombre completo)
+                    example: "carl"
+      responses:
+        '200':
+          description: Lista paginada de personas
+          schema:
+            allOf:
+              - $ref: '#/definitions/List'
+              - type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/definitions/VinPersonaWrap'
+        '400':
+          description: Petición inválida (parámetros de paginación incorrectos)
+          schema:
+            $ref: '#/definitions/Mensaje'
+        '404':
+          description: No se encontraron registros
+          schema:
+            $ref: '#/definitions/Mensaje'
+
+  /cia_persona:
+    post:
+      summary: Crear una vinculación persona-compañía
+      description: Crea un registro en vin_persona asociando una persona existente con una compañía y un tipo de persona.
+      operationId: createVinPersona
+      tags:
+        - Cia
+      parameters:
+        - in: body
+          name: body
+          description: Datos de la vinculación persona-compañía
+          required: true
+          schema:
+            $ref: "#/definitions/VinPersona"
+      responses:
+        200:
+          description: Vinculación creada correctamente
+          schema:
+            $ref: "#/definitions/VinPersona"
+        400:
+          description: Error en los datos enviados o fallo en la creación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /cia_persona_telefono:
+    post:
+      summary: Asocia un teléfono a una persona
+      description: Crea un registro de teléfono asociado a una persona
+      operationId: createVinPersonaTelefono
+      tags:
+        - Cia
+      parameters:
+        - in: body
+          name: body
+          description: Datos de la vinculación persona-telefono
+          required: true
+          schema:
+            allOf:
+            - type: object
+              properties:
+                idcia:
+                  type: integer
+                  format: int64
+                  description: ID de la compañía
+                  example: null
+                nropersona:
+                  type: integer
+                  format: int64
+                  description: ID de la persona
+                  example: null
+                telefonos:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  description: Listado de teléfonos a asociar a la persona (máximo 3)
+                  items:
+                    $ref: "#/definitions/PersonaTelefono"
+      responses:
+        200:
+          description: Vinculación creada correctamente
+          schema:
+            $ref: "#/definitions/VinPersonaWrap"
+        400:
+          description: Error en los datos enviados o fallo en la creación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+    delete:
+      summary: Elimina la asociación de un teléfono a una persona
+      description: Elimina un registro de teléfono asociado a una persona
+      operationId: DeletePersonaTelefono
+      tags:
+        - Cia
+      parameters:
+        - in: body
+          name: body
+          description: Datos de la vinculación persona-telefono
+          required: true
+          schema:
+            type: object
+            properties:
+              nropersona:
+                type: integer
+                format: int64
+                description: ID de la persona
+                example: 2
+              telefono:
+                description: Teléfono a eliminar
+                type: string
+                example: "+584123344516"
+      responses:
+        200:
+          description: Teleofno eliminado correctamente
+        400:
+          description: Error en los datos enviados o fallo en la eliminación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /cia_persona_credencial:
+    post:
+      summary: Crear una credencial de persona
+      description: Crea un registro en vin_persona_credenciales asociando una persona (de una compañía) con un mecanismo de autenticación (RFID, QR, huella o llavero).
+      operationId: createVinPersonaCredencial
+      tags:
+        - Cia
+      parameters:
+        - in: body
+          name: body
+          description: Datos de la credencial a registrar
+          required: true
+          schema:
+            $ref: "#/definitions/VinPersonaCredencial"
+      responses:
+        200:
+          description: Credencial creada correctamente
+          schema:
+            $ref: "#/definitions/VinPersonaCredencial"
+        400:
+          description: Error en los datos enviados o fallo en la creación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /cia_persona_credencial/{idcia}/{nropersona}/{tipo}:
+    get:
+      summary: Consulta la credencial de persona
+      description: Consulta la credencial de una persona asociada a una compañía con un mecanismo de autenticación (RFID, QR, huella o llavero).
+      operationId: getVinPersonaCredencial
+      tags:
+        - Cia
+      parameters:
+        - name: idcia
+          in: path
+          type: integer
+          description: Identificador único de compañía
+          required: true
+          x-example: 1
+        - name: nropersona
+          in: path
+          type: integer
+          description: Identificador único de persona
+          required: true
+          x-example: 1
+        - name: tipo
+          in: path
+          type: string
+          description: Tipo de identificación
+          required: true
+          x-example: rfid
+          enum:
+            - rfid
+            - qr
+            - huella
+            - llavero
+      responses:
+        200:
+          description: Credencial consultada correctamente
+          schema:
+            $ref: "#/definitions/VinPersonaCredencial"
+        400:
+          description: Error en los datos enviados o fallo en la consulta
+          schema:
+            $ref: "#/definitions/Mensaje"
+        404:
+          description: No se encontraron resultados coincidentes
+
+  /access:
+    post:
+      summary: Inicia la gestión de lectura de dispositivo
+      description: Inicia el proceso derivado de la lectura de un dispositivo.
+      operationId: logAccess
+      tags:
+        - Access
+      parameters:
+        - in: body
+          name: body
+          description: Datos de lectura
+          required: true
+          schema:
+            type: object
+            required:
+              - idcia
+              - tipo
+              - identificador
+            properties:
+              idcia:
+                type: integer
+                format: int64
+                description: Identificador de la empresa
+                example: 1
+              tipo:
+                type: string
+                description: Tipo de dispositivo de identificación
+                enum:
+                  - rfid
+                  - qr
+                  - llavero
+                  - huella
+                example: "rfid"
+              identificador:
+                type: string
+                description: UUID del dispositivo de identificación
+                example: "97 35 8C 63"
+      responses:
+        200:
+          description: Registro exitoso
+          schema:
+            $ref: "#/definitions/AccessLogInfo"
+        400:
+          description: Error
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /access_embedding:
+    post:
+      summary: Inicia la gestión de reconocimiento facial
+      description: Inicia el proceso derivado de la lectura de un dispositivo de reconocimiento facial
+      operationId: logAccessEmbedding
+      tags:
+        - Access
+      parameters:
+        - in: body
+          name: body
+          description: Datos de lectura
+          required: true
+          schema:
+            type: object
+            required:
+              - idcia
+              - facialEmbedding
+            properties:
+              idcia:
+                type: integer
+                format: int64
+                description: Identificador de la empresa
+                example: 1
+              embedding:
+                type: array
+                minItems: 512
+                maxItems: 512
+                description: Vector facial normalizado L2 de 512 dimensiones
+                example: [0.0123, -0.0456, 0.0789]
+      responses:
+        200:
+          description: Registro exitoso
+          schema:
+            $ref: "#/definitions/AccessLogInfo"
+        400:
+          description: Error
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+  /persona_consulta:
+    post:
+      summary: Consulta una Persona según los filtros suministrados
+      description: Consulta una Persona por clave primario o por combinación tipnip/codnip.
+      operationId: GetPersona
+      tags:
+        - Persona
+      parameters:
+        - in: body
+          name: body
+          description: Filtros de la persona a consultar
+          required: true
+          schema:
+            type: object
+            properties:
+              nropersona:
+                type: integer
+                format: int64
+                description: Número de persona
+                example: null
+              tipnip:
+                type: string
+                description: Tipo de identificación personal. V=Venezolan, E=Extranjero, P=Pasaporte, J=Juridico, A=Autogenerado
+                items:
+                  - V
+                  - E
+                  - P
+                  - J
+                  - A
+                example: V
+              codnip:
+                type: string
+                description: Número de identificación personal
+                example: "15160559"
+                
+      responses:
+        200:
+          description: Compañía creada correctamente
+          schema:
+            $ref: "#/definitions/PersonaWrap"
+        400:
+          description: Error en los datos enviados o fallo en la creación
+          schema:
+            $ref: "#/definitions/Mensaje"
+
+definitions:
+
+  CiaWrap:
+    type: object
+    required:
+    properties:
+      persona:
+        $ref: "#/definitions/PersonaWrap"
+      nropersona:
+        type: integer
+        format: int64
+        description: Número de persona asociada/responsabe de la empresa (Autogenerado)
+        required: false
+        example: null
+      nombrecorto:
+        type: string
+        description: Nombre corto de la empresa
+        required: false
+        example: "YEPEZ"
+      nombrelargo:
+        type: string
+        description: Nombre largo de la empresa
+        required: false
+        example: "YEPEZ POC"
+      urlimg_1:
+        type: string
+        descripcion: URL de imagen/logo 1
+        required: false
+        example: "https://cayepezg.github.io/cv/img/avatar_2.png"
+      urlimg_2:
+        type: string
+        descripcion: URL de imagen/logo 2
+        required: false
+        example: null
+      urlimg_3:
+        type: string
+        descripcion: URL de imagen/logo 3
+        required: false
+        example: null
+      util_1:
+        type: string
+        description: Campo para uso de propósito general
+        example: null
+      util_2:
+        type: string
+        description: Campo para uso de propósito general
+        example: null
+      util_3:
+        type: string
+        description: Campo para uso de propósito general
+        example: null
+      util_4:
+        type: string
+        description: Campo para uso de propósito general
+        example: null
+
+  VinPersonaWrap:
+    descripcion: Wrap para la gestión de datos de Persona en compañia
+    allOf:
+      - $ref: '#/definitions/PersonaWrap'
+      - type: object
+        properties:
+          idcia:
+            type: integer
+            format: int64
+            description: ID de la compañía
+            example: null
+          tipopersona:
+            type: string
+            description: Tipo de persona
+            example: "AS"
+            enum:
+            - "AL"
+            - "PRF"
+            - "COOR"
+            - "AS"
+          fecha_inicio:
+            type: string
+            description: Fecha de inicio en formato YYYY/MM/DD
+            example: null
+          url_inf:
+            type: string
+            description: URL de información adicional de la persona en la compañía
+            example: null
+          uuid:
+            type: string
+            description: Identificador único UUID asociado a la vinculación (Autogenerado)
+            example: null
+
+  PersonaWrap:
+    type: object
+    required:
+      - nombreprimero
+      - apellidoprimero
+    properties:
+      nropersona:
+        type: integer
+        format: int64
+        description: Identificador único de persona. Autogenerado
+        example: null
+      tipnip:
+        type: string
+        description: Tipo de identificación personal. V=Venezolan, E=Extranjero, P=Pasaporte, J=Juridico, A=Autogenerado
+        items:
+          - V
+          - E
+          - P
+          - J
+          - A
+        example: V
+      codnip:
+        type: string
+        description: Número de identificación personal
+        example: "15160559"
+      nombreprimero:
+        type: string
+        description: Primer Nombre
+        example: "Carlos"
+      nombresegundo:
+        type: string
+        description: Segundo Nombre
+        example: null
+      apellidoprimero:
+        type: string
+        descripcion: Primer Apellido
+        example: "Yépez"
+      apellidosegundo:
+        type: string
+        description: Segundo Apellido
+        example: null
+      nombrecompleto:
+        type: string
+        description: Se genera a partir de Primer Apellido + Segundo Apellido + ", " + Primer Nombre + Segundo Nombre
+        example: null
+      nombrecorto:
+        type: string
+        description: Se genera a partir de Primer Apellido + ", " + Primer Nombre
+        example: null
+      sexocod:
+        type: string
+        description: Código de Sexo
+        items:
+          - M
+          - F
+          - O
+        example: "M"
+      estadocivilcod:
+        type: string
+        description: Código de Estado Civil
+        items:
+          - S
+          - C
+          - D
+          - V
+          - O
+        example: "C"
+      fechanacimiento:
+        type: string
+        description: Fecha de nacimiento en formato YYYY/MM/DD
+        example: "1981/04/09"
+      email_1:
+        type: string
+        description: Dirección de correo electrónico
+        example: "cayepezg@gmail.com"
+      telefonos:
+        type: array
+        description: Listado de teléfonos asociados a una persona
+        maxItems: 4
+        items:
+          $ref: '#/definitions/PersonaTelefono'
+
+  PersonaTelefono:
+    type: object
+    description: Teléfono asociado a una persona
+    required:
+      - nropersona
+      - tipo
+      - paiscod
+      - areacod
+      - numero
+    properties:
+      nropersona:
+        type: integer
+        format: int32
+        description: Identificación única de persona
+        example: 1
+      telefono:
+        type: string
+        maxLength: 64
+        description: Número de teléfono (paiscod + areacod + numero)
+        example: "+584123344516"
+      tipo:
+        type: string
+        maxLength: 8
+        description: Tipo de teléfono (ej. CEL, HAB, TRB, OTRO)
+        example: "CEL"
+      paiscod:
+        type: string
+        maxLength: 8
+        description: Código de país
+        example: "+58"
+      areacod:
+        type: string
+        maxLength: 8
+        description: Código de área
+        example: "412"
+      numero:
+        type: string
+        maxLength: 48
+        description: Número telefónico
+        example: "3344516"
+
+  VinPersona:
+    type: object
+    required:
+      - idcia
+      - nropersona
+      - tipopersona
+    properties:
+      idcia:
+        type: integer
+        format: int64
+        description: ID de la compañía
+        example: 1
+      nropersona:
+        type: integer
+        format: int64
+        description: Número de persona
+        example: 1
+      tipopersona:
+        type: string
+        description: Código del tipo de persona (vin_tipo_persona.tipopersona). Ej. AL, PRF, COOR, AS
+        example: "AS"
+      fecha_inicio:
+        type: string
+        description: Fecha de inicio en formato YYYY/MM/DD
+        example: null
+      url_inf:
+        type: string
+        description: URL de información adicional de la persona en la compañía
+        example: null
+      uuid:
+        type: string
+        description: Identificador único UUID asociado a la vinculación (Autogenerado)
+        example: null
+
+  VinPersonaCredencial:
+    type: object
+    required:
+      - idcia
+      - nropersona
+      - tipo
+      - identificador
+    properties:
+      idcia:
+        type: integer
+        format: int64
+        description: ID de la Compañía
+        example: 1
+      nropersona:
+        type: integer
+        format: int64
+        description: Número de persona
+        example: 1
+      tipo:
+        type: string
+        enum:
+          - rfid
+          - qr
+          - huella
+          - llavero
+          - facialEmbedding
+        description: Tipo de mecanismo de autenticación
+        example: "rfid"
+      identificador:
+        type: string
+        description: Valor único de la credencial. UID de la tarjeta/llavero, hash del código QR
+        example: "97 35 8C 63"
+      embedding:
+        type: array
+        minItems: 512
+        maxItems: 512
+        description: Vector facial normalizado L2 de 512 dimensiones
+        example: [0.0123, -0.0456, 0.0789]
+
+  AccessLogInfo:
+    type: object
+    description: Información detallada de un registro de acceso enriquecida con datos de la compañía y la persona.
+    required:
+      - cia_nombrecorto
+      - cia_nombrelargo
+      - cia_urlimg_1
+      - tipnip
+      - codnip
+      - nombrecorto
+      - nombrecompleto
+      - tipo
+      - fecha
+    properties:
+      cia_nombrecorto:
+        type: string
+        description: Nombre corto de la compañía
+        example: "YEPEZ"
+      cia_nombrelargo:
+        type: string
+        description: Nombre largo de la compañía
+        example: "YEPEZ POC"
+      cia_urlimg_1:
+        type: string
+        description: URL de la primera imagen de la compañía
+      tipnip:
+        type: string
+        description: Tipo de documento de identidad de la persona. Ej. V, E, J, A
+        example: "V"
+      codnip:
+        type: string
+        description: Número de documento de identidad de la persona
+        example: "15160559"
+      nombrecorto:
+        type: string
+        description: Nombre corto de la persona
+        example: "Yépez, Carlos"
+      nombrecompleto:
+        type: string
+        description: Nombre completo de la persona
+        example: "Yepez, Carlos"
+      tipo:
+        type: string
+        enum:
+          - rfid
+          - qr
+          - huella
+          - llavero
+        description: Tipo de credencial utilizada para el acceso
+        example: "rfid"
+      fecha:
+        type: string
+        format: date-time
+        description: Fecha y hora del acceso
+        example: "2026-12-18 22:06:00.412596-04"
+  
+  ListRequest:
+    type: object
+    properties:
+      pagina:
+        type: integer
+        format: int32
+        description: Número de página a consultar (opcional)
+        minimum: 1
+        example: 1
+      regs_x_pagina:
+        type: integer
+        format: int32
+        description: Cantidad de registros por página (opcional)
+        minimum: 1
+        example: 20
+
+  List:
+    type: object
+    properties:
+      total_registros:
+        type: integer
+        format: int32
+        description: Total de registros disponibles
+        example: 150
+      pagina:
+        type: integer
+        format: int32
+        description: Página actual
+        minimum: 1
+        example: 1
+      regs_x_pagina:
+        type: integer
+        format: int32
+        description: Registros por página
+        minimum: 1
+        example: 20
+      paginas:
+        type: integer
+        format: int32
+        description: Total de páginas
+        minimum: 0
+        example: 8
+
+  Mensaje:
+    type: object
+    properties:
+      mensaje:
+        type: string
+      descripcion:
+        type: string
+      error_code:
+        type: string
+      error_mesaje:
+        type: string

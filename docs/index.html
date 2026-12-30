@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VINE - Identificación</title>
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <!-- MQTT.js -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --danger: #cf222e;
+      --danger-bg: #ffebe9;
+      --success: #1a7f37;
+      --success-bg: #dafbe1;
+      --warning: #9a6700;
+      --warning-bg: #fff8c5;
+      --radius: 8px;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      --focus: 0 0 0 3px rgba(9, 105, 218, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+
+    .app-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      margin: 0 0 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+      text-align: center;
+    }
+
+    .net-status {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .net-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #8c959f;
+      box-shadow: 0 0 0 2px rgba(140, 149, 159, 0.2);
+      flex: 0 0 auto;
+    }
+
+    .net-status[data-state="online"] {
+      color: var(--success);
+      border-color: #aceebb;
+      background: var(--success-bg);
+    }
+
+    .net-status[data-state="online"] .net-dot {
+      background: var(--success);
+      box-shadow: 0 0 0 2px rgba(26, 127, 55, 0.2);
+    }
+
+    .net-status[data-state="offline"] {
+      color: var(--danger);
+      border-color: #ffcecb;
+      background: var(--danger-bg);
+    }
+
+    .net-status[data-state="offline"] .net-dot {
+      background: var(--danger);
+      box-shadow: 0 0 0 2px rgba(207, 34, 46, 0.2);
+    }
+
+    .net-status[data-state="reconnecting"] {
+      color: var(--warning);
+      border-color: #d4a72c;
+      background: var(--warning-bg);
+    }
+
+    .net-status[data-state="reconnecting"] .net-dot,
+    .net-status[data-state="checking"] .net-dot {
+      background: var(--warning);
+      animation: net-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes net-pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    .main-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .video-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 0;
+    }
+
+    video, canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #111;
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: none;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    #aligned { display: none; }
+
+    .controls {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      height: 40px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    input:disabled, select:disabled {
+      background: #f6f8fa;
+      color: #8c959f;
+      cursor: not-allowed;
+    }
+
+    .btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f3f4f6;
+    }
+
+    .form-alert {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .form-alert.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #aceebb;
+    }
+
+    .form-alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #ffcecb;
+    }
+
+    #status {
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .auth-list-title {
+      font-size: 1.15rem;
+      margin: 0 0 12px;
+    }
+
+    .auth-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    .auth-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: #fafbfc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .auth-item .auth-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .auth-item .auth-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .auth-empty {
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 16px 0;
+    }
+
+    @media (max-width: 900px) {
+      .main-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        margin: 12px auto;
+        padding: 0 12px 32px;
+      }
+
+      .app-header {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      h1 {
+        font-size: 1.35rem;
+      }
+
+      .net-status {
+        position: static;
+        transform: none;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .video-wrap, video, canvas {
+        width: 100%;
+      }
+
+      .btns button {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="app-header">
+      <h1>Identificación</h1>
+
+      <div
+        id="netStatus"
+        class="net-status"
+        data-state="checking"
+        role="status"
+        aria-live="polite"
+        title="Estado de la conexión WebSocket con el broker MQTT"
+      >
+        <span class="net-dot" aria-hidden="true"></span>
+        <span id="netStatusText">Internet: verificando…</span>
+      </div>
+    </header>
+
+    <div class="main-columns">
+      <!-- Columna 1: Identificación -->
+      <div class="card">
+        <!-- Broker config oculto -->
+        <div id="card_broker" style="display:none;">
+          <input id="brokerUrl" type="text" value="wss://mqtt.yepezg.com/mqtt" />
+          <input id="topics" type="text" value="1/esp32-001/rfid" />
+          <input id="clientId" type="text" readonly />
+          <button id="btnConnect">Conectar y suscribir</button>
+          <button id="btnDisconnect" disabled>Desconectar</button>
+        </div>
+
+        <div class="controls">
+          <label style="display: none;">idcia:
+            <input id="idcia" type="number" value="1" placeholder="idcia" />
+          </label>
+
+          <label id="cameraLabel">Cámara:
+            <select id="cameraSelect" disabled></select>
+          </label>
+
+          <label id="fileLabel" class="file-row" style="display:none;">Archivo de imagen:
+            <input id="imageInput" type="file" accept="image/*" disabled />
+          </label>
+        </div>
+
+        <div class="btns">
+          <button id="btnMode" disabled style="display:none;">Cambiar a Modo Imagen</button>
+          <button id="btnCapture" disabled style="display:none;">Capturar y generar embedding</button>
+          <button id="btnSearch" disabled style="display:none;">Consultar</button>
+          <button id="btnToggle" disabled>Detener Escaneo</button>
+        </div>
+
+        <p id="status">Estado: esperando inicio</p>
+
+        <div class="row">
+          <div class="video-wrap" id="videoWrap">
+            <video id="video" width="320" height="240" autoplay playsinline muted></video>
+            <canvas id="overlay" width="320" height="240"></canvas>
+          </div>
+
+          <div id="imageWrap" style="display:none;">
+            <img id="imagePreview" alt="Previsualización de imagen" />
+            <canvas id="imageOverlay"></canvas>
+          </div>
+
+          <canvas id="aligned" width="112" height="112"></canvas>
+        </div>
+
+        <!-- Mensaje de fallo debajo de la captura -->
+        <div id="faceFailAlert" class="form-alert error" hidden></div>
+      </div>
+
+      <!-- Columna 2: Listado de autenticados -->
+      <div class="card">
+        <h3 class="auth-list-title">Autenticados</h3>
+        <div id="authList" class="auth-list">
+          <div class="auth-empty" id="authEmpty">Sin autenticaciones aún.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.mjs";
+
+    const statusEl = document.getElementById("status");
+    const videoEl = document.getElementById("video");
+    const canvasEl = document.getElementById("aligned");
+    const overlayEl = document.getElementById("overlay");
+    const overlayCtx = overlayEl.getContext("2d");
+    const cameraSelectEl = document.getElementById("cameraSelect");
+    const imageInputEl = document.getElementById("imageInput");
+    const imagePreviewEl = document.getElementById("imagePreview");
+    const imageOverlayEl = document.getElementById("imageOverlay");
+    const imageOverlayCtx = imageOverlayEl.getContext("2d");
+    const cameraLabelEl = document.getElementById("cameraLabel");
+    const fileLabelEl = document.getElementById("fileLabel");
+    const videoWrapEl = document.getElementById("videoWrap");
+    const imageWrapEl = document.getElementById("imageWrap");
+    const btnModeEl = document.getElementById("btnMode");
+    const btnCaptureEl = document.getElementById("btnCapture");
+    const btnSearchEl = document.getElementById("btnSearch");
+    const btnToggleEl = document.getElementById("btnToggle");
+    const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+
+    const faceFailAlert = document.getElementById("faceFailAlert");
+    const authListEl = document.getElementById("authList");
+    const netStatusEl = document.getElementById("netStatus");
+    const netStatusTextEl = document.getElementById("netStatusText");
+
+    // MQTT refs
+    const brokerInput = document.getElementById("brokerUrl");
+    const topicsInput = document.getElementById("topics");
+    const clientIdInput = document.getElementById("clientId");
+    const btnConnect = document.getElementById("btnConnect");
+    const btnDisconnect = document.getElementById("btnDisconnect");
+
+    let landmarker = null;
+    let session = null;
+    let lastEmbedding = null;
+    let mediaStream = null;
+    let scanningEnabled = false;
+    let currentMode = "VIDEO";
+
+    const MODEL_CACHE = "vine-models-v1";
+    const STABLE_FRAMES = 5;
+    const COOLDOWN_MS = 3000;
+    const DETECT_INTERVAL_MS = 250;
+
+    let autoDetectTimer = null;
+    let consecutiveDetections = 0;
+    let lastSentAt = 0;
+
+    let mqttClient = null;
+
+    let resultadoMqttActivo = false;
+
+    const setStatus = (msg) => { statusEl.textContent = "Estado: " + msg; };
+
+    // Indicador de internet basado en el estado del WebSocket/MQTT
+    const setInternetStatus = (state, text) => {
+      if (!netStatusEl || !netStatusTextEl) return;
+      netStatusEl.dataset.state = state;
+      netStatusTextEl.textContent = text;
+    };
+
+    const showFaceFail = (message) => {
+      faceFailAlert.textContent = message;
+      faceFailAlert.hidden = false;
+    };
+
+    const hideFaceFail = () => {
+      faceFailAlert.hidden = true;
+      faceFailAlert.textContent = "";
+    };
+
+    const formatFechaHora = (value) => {
+      try {
+        if (value) {
+          const d = new Date(value);
+          if (!isNaN(d.getTime())) {
+            const hh = String(d.getHours()).padStart(2, "0");
+            const mm = String(d.getMinutes()).padStart(2, "0");
+            const dd = String(d.getDate()).padStart(2, "0");
+            const MM = String(d.getMonth() + 1).padStart(2, "0");
+            const YYYY = d.getFullYear();
+            return `${hh}:${mm} ${dd}/${MM}/${YYYY}`;
+          }
+        }
+      } catch (e) {}
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const MM = String(d.getMonth() + 1).padStart(2, "0");
+      const YYYY = d.getFullYear();
+      return `${hh}:${mm} ${dd}/${MM}/${YYYY}`;
+    };
+
+    const mecanismoLabel = (tipo) => {
+      if (!tipo) return "Rostro";
+      const t = String(tipo).toLowerCase();
+      if (t === "facialembedding" || t === "facial" || t === "rostro") return "Rostro";
+      if (t === "rfid" || t === "carnet" || t === "tarjeta") return "Carnet";
+      return tipo;
+    };
+
+    const escapeHtml = (value) => {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    };
+
+    // Agrega una entrada al listado de autenticados (más nuevas primero)
+    // Acepta objeto plano (MQTT) o envuelto (API facial), y string JSON.
+    const agregarAutenticado = (data, fallbackTipo) => {
+      try {
+        let registro = data;
+
+        if (typeof registro === "string") {
+          try {
+            registro = JSON.parse(registro);
+          } catch (e) {
+            console.warn("agregarAutenticado: string no es JSON", registro);
+            return false;
+          }
+        }
+
+        if (registro && typeof registro === "object") {
+          registro = registro.result || registro.data || registro;
+        } else {
+          registro = {};
+        }
+
+        const nombre =
+          registro.nombrecompleto ||
+          registro.nombre ||
+          registro.nombrecorto ||
+          "";
+
+        if (!nombre) {
+          console.warn("agregarAutenticado: payload sin nombre", registro);
+          return false;
+        }
+
+        const tipo = registro.tipo || fallbackTipo || "facialEmbedding";
+        const fechaHora = formatFechaHora(registro.fecha || registro.hora);
+
+        const emptyEl = document.getElementById("authEmpty");
+        if (emptyEl && emptyEl.parentNode) {
+          emptyEl.parentNode.removeChild(emptyEl);
+        }
+
+        const item = document.createElement("div");
+        item.className = "auth-item";
+        item.innerHTML = `
+          <div class="auth-name">${escapeHtml(nombre)}</div>
+          <div class="auth-meta">
+            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(fechaHora)}</span>
+            <span><i class="fa-solid fa-id-card"></i> ${escapeHtml(mecanismoLabel(tipo))}</span>
+          </div>
+        `;
+
+        authListEl.insertBefore(item, authListEl.firstChild);
+        return true;
+      } catch (err) {
+        console.error("agregarAutenticado error:", err, data);
+        return false;
+      }
+    };
+
+    function l2Normalize(vec) {
+      let sum = 0;
+      for (let i = 0; i < vec.length; i++) sum += vec[i] * vec[i];
+      const norm = Math.sqrt(sum) || 1;
+      return Array.from(vec, (v) => v / norm);
+    }
+
+    function canvasToNCHWTensor(canvas) {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, 112, 112);
+      const chw = new Float32Array(3 * 112 * 112);
+      const plane = 112 * 112;
+      for (let i = 0; i < plane; i++) {
+        const r = data[i * 4];
+        const g = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+        chw[i] = (r - 127.5) / 128.0;
+        chw[plane + i] = (g - 127.5) / 128.0;
+        chw[2 * plane + i] = (b - 127.5) / 128.0;
+      }
+      return new ort.Tensor("float32", chw, [1, 3, 112, 112]);
+    }
+
+    async function fetchModelWithCache(url) {
+      let cache = null;
+      try {
+        if (typeof caches !== "undefined") {
+          cache = await caches.open(MODEL_CACHE);
+          const cached = await cache.match(url);
+          if (cached) {
+            console.log("Modelo ONNX cargado desde caché");
+            return await cached.arrayBuffer();
+          }
+        }
+      } catch (err) {
+        console.debug("Cache API no disponible, se descargará directamente", err);
+        cache = null;
+      }
+
+      const response = await fetch(url, { mode: "cors" });
+      if (!response.ok) {
+        throw new Error(`Error al descargar modelo: HTTP ${response.status}`);
+      }
+
+      if (cache) {
+        try {
+          await cache.put(url, response.clone());
+        } catch (err) {
+          console.debug("Fallo al escribir en caché, se continúa con la inferencia", err);
+        }
+      }
+
+      return await response.arrayBuffer();
+    }
+
+    function calcularBBoxDesdeDimensiones(lm, width, height) {
+      let minX = 1, minY = 1, maxX = 0, maxY = 0;
+      for (const p of lm) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const padX = (maxX - minX) * 0.15;
+      const padY = (maxY - minY) * 0.15;
+      const sx = Math.max(0, (minX - padX) * width);
+      const sy = Math.max(0, (minY - padY) * height);
+      const sw = Math.min(width - sx, (maxX - minX + padX * 2) * width);
+      const sh = Math.min(height - sy, (maxY - minY + padY * 2) * height);
+      return { sx, sy, sw, sh };
+    }
+
+    function calcularBBox(lm) {
+      return calcularBBoxDesdeDimensiones(lm, videoEl.videoWidth, videoEl.videoHeight);
+    }
+
+    function dibujarOverlayVideo(lm) {
+      if (overlayEl.width !== videoEl.videoWidth || overlayEl.height !== videoEl.videoHeight) {
+        overlayEl.width = videoEl.videoWidth || 320;
+        overlayEl.height = videoEl.videoHeight || 240;
+      }
+      overlayCtx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+      if (!lm) return;
+
+      const { sx, sy, sw, sh } = calcularBBox(lm);
+      const cx = sx + sw / 2;
+      const cy = sy + sh / 2;
+
+      overlayCtx.lineWidth = 3;
+      overlayCtx.strokeStyle = "#00e676";
+      overlayCtx.beginPath();
+      overlayCtx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+      overlayCtx.stroke();
+    }
+
+    function dibujarOverlayImagen(lm) {
+      const w = imagePreviewEl.naturalWidth;
+      const h = imagePreviewEl.naturalHeight;
+      if (!w || !h) return;
+
+      if (imageOverlayEl.width !== w || imageOverlayEl.height !== h) {
+        imageOverlayEl.width = w;
+        imageOverlayEl.height = h;
+      }
+      imageOverlayCtx.clearRect(0, 0, w, h);
+      if (!lm) return;
+
+      const { sx, sy, sw, sh } = calcularBBoxDesdeDimensiones(lm, w, h);
+      const cx = sx + sw / 2;
+      const cy = sy + sh / 2;
+
+      imageOverlayCtx.lineWidth = Math.max(2, Math.round(w / 300));
+      imageOverlayCtx.strokeStyle = "#00e676";
+      imageOverlayCtx.beginPath();
+      imageOverlayCtx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+      imageOverlayCtx.stroke();
+    }
+
+    async function capturarEmbeddingVideo() {
+      if (!landmarker || !session) return null;
+
+      const res = landmarker.detectForVideo(videoEl, performance.now());
+      const lm = res.faceLandmarks?.[0];
+      dibujarOverlayVideo(lm);
+      if (!lm) {
+        setStatus("no se detectó ningún rostro");
+        return null;
+      }
+
+      const { sx, sy, sw, sh } = calcularBBox(lm);
+      ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, 112, 112);
+
+      const inputName = session.inputNames[0];
+      const tensor = canvasToNCHWTensor(canvasEl);
+      const outputs = await session.run({ [inputName]: tensor });
+      const rawEmb = outputs[session.outputNames[0]].data;
+
+      lastEmbedding = l2Normalize(rawEmb);
+      return lastEmbedding;
+    }
+
+    async function capturarEmbeddingImagen() {
+      if (!landmarker || !session) return null;
+      if (!imagePreviewEl.src || !imagePreviewEl.naturalWidth) {
+        setStatus("selecciona una imagen primero");
+        return null;
+      }
+
+      const res = landmarker.detect(imagePreviewEl);
+      const lm = res.faceLandmarks?.[0];
+      dibujarOverlayImagen(lm);
+      if (!lm) {
+        setStatus("no se detectó ningún rostro en la imagen");
+        return null;
+      }
+
+      const { sx, sy, sw, sh } = calcularBBoxDesdeDimensiones(
+        lm,
+        imagePreviewEl.naturalWidth,
+        imagePreviewEl.naturalHeight
+      );
+      ctx.drawImage(imagePreviewEl, sx, sy, sw, sh, 0, 0, 112, 112);
+
+      const inputName = session.inputNames[0];
+      const tensor = canvasToNCHWTensor(canvasEl);
+      const outputs = await session.run({ [inputName]: tensor });
+      const rawEmb = outputs[session.outputNames[0]].data;
+
+      lastEmbedding = l2Normalize(rawEmb);
+      return lastEmbedding;
+    }
+
+    async function capturarEmbedding() {
+      if (currentMode === "IMAGE") {
+        return await capturarEmbeddingImagen();
+      }
+      return await capturarEmbeddingVideo();
+    }
+
+    async function autoDetectLoop() {
+      if (currentMode !== "VIDEO") return;
+      if (!scanningEnabled) return;
+      if (!landmarker || !session) return;
+
+      if (resultadoMqttActivo) return;
+
+      const now = Date.now();
+
+      const res = landmarker.detectForVideo(videoEl, performance.now());
+      const lm = res.faceLandmarks?.[0];
+      dibujarOverlayVideo(lm);
+
+      if (now - lastSentAt < COOLDOWN_MS) return;
+
+      if (!lm) {
+        consecutiveDetections = 0;
+        setStatus("buscando rostro...");
+        return;
+      }
+
+      consecutiveDetections++;
+      setStatus(`rostro detectado (${consecutiveDetections}/${STABLE_FRAMES})`);
+
+      if (consecutiveDetections < STABLE_FRAMES) return;
+
+      consecutiveDetections = 0;
+      lastSentAt = now;
+
+      setStatus("procesando rostro...");
+      try {
+        const embedding = await capturarEmbeddingVideo();
+        if (!embedding) return;
+
+        const payload = {
+          idcia: Number(document.getElementById("idcia").value) || 1,
+          embedding,
+        };
+
+        const resultado = await accessEmbedding(payload);
+        // console.log("Resultado automático:", resultado);
+        hideFaceFail();
+        agregarAutenticado(resultado, "facialEmbedding");
+        setStatus("rostro procesado ✅");
+      } catch (err) {
+        // console.error("Falló auto-detección:", err.message, err.body);
+        if (!resultadoMqttActivo) {
+          showFaceFail("No se pudo autenticar el rostro. Intente nuevamente.");
+          setStatus("rostro no identificado");
+        }
+      }
+    }
+
+    btnCaptureEl.onclick = async () => {
+      const embedding = await capturarEmbedding();
+      if (!embedding) return;
+
+      const payload = {
+        idcia: Number(document.getElementById("idcia").value) || 1,
+        embedding,
+      };
+
+      setStatus(`embedding generado (dim=${embedding.length})`);
+      btnSearchEl.disabled = false;
+    };
+
+    btnSearchEl.onclick = async () => {
+      const embedding = await capturarEmbedding();
+      if (!embedding) return;
+
+      const payload = {
+        idcia: Number(document.getElementById("idcia").value) || 1,
+        embedding,
+      };
+
+      setStatus(`embedding generado (dim=${embedding.length})`);
+
+      try {
+        const resultado = await accessEmbedding(payload);
+        hideFaceFail();
+        agregarAutenticado(resultado, "facialEmbedding");
+        setStatus("consulta realizada ✅");
+      } catch (err) {
+        console.error("Falló:", err.message, err.body);
+        if (!resultadoMqttActivo) {
+          showFaceFail("No se pudo autenticar el rostro. Intente nuevamente.");
+          setStatus("rostro no identificado");
+        }
+      }
+    };
+
+    imageInputEl.onchange = async () => {
+      const file = imageInputEl.files?.[0];
+      if (!file) return;
+
+      setStatus("cargando imagen...");
+      const objectUrl = URL.createObjectURL(file);
+
+      try {
+        await new Promise((resolve, reject) => {
+          imagePreviewEl.onload = () => resolve();
+          imagePreviewEl.onerror = () => reject(new Error("No se pudo cargar la imagen"));
+          imagePreviewEl.src = objectUrl;
+        });
+
+        imageOverlayEl.width = imagePreviewEl.naturalWidth;
+        imageOverlayEl.height = imagePreviewEl.naturalHeight;
+        imageOverlayCtx.clearRect(0, 0, imagePreviewEl.naturalWidth, imagePreviewEl.naturalHeight);
+
+        if (currentMode === "IMAGE" && landmarker) {
+          const res = landmarker.detect(imagePreviewEl);
+          const lm = res.faceLandmarks?.[0];
+          dibujarOverlayImagen(lm);
+          if (!lm) {
+            setStatus("imagen cargada, pero no se detectó rostro");
+          } else {
+            setStatus("imagen cargada y rostro detectado");
+          }
+        } else {
+          setStatus("imagen cargada");
+        }
+      } catch (err) {
+        setStatus("error al cargar imagen: " + err.message);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+
+    async function listarCamaras() {
+      try {
+        if (!navigator.mediaDevices?.enumerateDevices) {
+          cameraSelectEl.disabled = true;
+          return;
+        }
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === "videoinput");
+        if (cams.length === 0) {
+          cameraSelectEl.disabled = true;
+          return;
+        }
+        cameraSelectEl.innerHTML = "";
+        cams.forEach((cam, idx) => {
+          const opt = document.createElement("option");
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Cámara ${idx + 1}`;
+          cameraSelectEl.appendChild(opt);
+        });
+        cameraSelectEl.disabled = false;
+      } catch (err) {
+        console.debug("No se pudieron enumerar cámaras", err);
+        cameraSelectEl.disabled = true;
+      }
+    }
+
+    async function abrirCamara(deviceId) {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("getUserMedia no disponible (¿contexto no seguro?)");
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+
+      const constraints = deviceId
+        ? { video: { deviceId: { exact: deviceId }, width: 640, height: 480 }, audio: false }
+        : { video: { facingMode: "user", width: 640, height: 480 }, audio: false };
+
+      mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      videoEl.srcObject = mediaStream;
+      await videoEl.play();
+
+      const track = mediaStream.getVideoTracks()[0];
+      const settings = track.getSettings?.();
+      if (settings?.deviceId && cameraSelectEl.value !== settings.deviceId) {
+        cameraSelectEl.value = settings.deviceId;
+      }
+    }
+
+    cameraSelectEl.onchange = async () => {
+      try {
+        setStatus("cambiando cámara...");
+        await abrirCamara(cameraSelectEl.value);
+        setStatus(scanningEnabled ? "escaneo activo" : "escaneo detenido");
+      } catch (err) {
+        setStatus("error al cambiar cámara: " + err.message);
+      }
+    };
+
+    async function cambiarModo(nuevoModo) {
+      if (!landmarker) {
+        setStatus("landmarker aún no está listo");
+        return;
+      }
+      if (nuevoModo === currentMode) return;
+
+      setStatus(`cambiando a modo ${nuevoModo}...`);
+
+      if (currentMode === "VIDEO") {
+        detenerEscaneo();
+      }
+
+      await landmarker.setOptions({ runningMode: nuevoModo });
+      currentMode = nuevoModo;
+
+      if (nuevoModo === "IMAGE") {
+        cameraLabelEl.style.display = "none";
+        fileLabelEl.style.display = "inline-flex";
+        videoWrapEl.style.display = "none";
+        imageWrapEl.style.display = "inline-block";
+
+        imageInputEl.disabled = false;
+        btnCaptureEl.disabled = false;
+        btnSearchEl.disabled = true;
+        btnToggleEl.disabled = true;
+        btnModeEl.textContent = "Cambiar a Modo Cámara";
+        setStatus("modo IMAGE: selecciona una imagen");
+      } else {
+        cameraLabelEl.style.display = "inline-flex";
+        fileLabelEl.style.display = "none";
+        videoWrapEl.style.display = "inline-block";
+        imageWrapEl.style.display = "none";
+
+        imageInputEl.disabled = true;
+        btnToggleEl.disabled = false;
+        btnModeEl.textContent = "Cambiar a Modo Imagen";
+
+        try {
+          await abrirCamara(cameraSelectEl.value || undefined);
+          resultadoMqttActivo = false;
+          scanningEnabled = true;
+          consecutiveDetections = 0;
+          if (!autoDetectTimer) {
+            autoDetectTimer = setInterval(autoDetectLoop, DETECT_INTERVAL_MS);
+          }
+          btnCaptureEl.disabled = false;
+          btnSearchEl.disabled = false;
+          btnToggleEl.textContent = "Detener Escaneo";
+          setStatus("modo VIDEO: escaneo activo");
+        } catch (err) {
+          setStatus("modo VIDEO, pero cámara no disponible: " + err.message);
+          btnCaptureEl.disabled = true;
+          btnSearchEl.disabled = true;
+          btnToggleEl.disabled = true;
+        }
+      }
+    }
+
+    btnModeEl.onclick = async () => {
+      const nuevo = currentMode === "VIDEO" ? "IMAGE" : "VIDEO";
+      try {
+        await cambiarModo(nuevo);
+      } catch (err) {
+        console.error("Error cambiando modo:", err);
+        setStatus("error al cambiar modo: " + err.message);
+      }
+    };
+
+    async function iniciarEscaneo() {
+      if (scanningEnabled) return;
+      if (currentMode !== "VIDEO") return;
+
+      if (!mediaStream) {
+        setStatus("solicitando cámara...");
+        await abrirCamara(cameraSelectEl.value || undefined);
+      }
+
+      resultadoMqttActivo = false;
+      scanningEnabled = true;
+      consecutiveDetections = 0;
+
+      if (!autoDetectTimer) {
+        autoDetectTimer = setInterval(autoDetectLoop, DETECT_INTERVAL_MS);
+      }
+
+      btnCaptureEl.disabled = false;
+      btnSearchEl.disabled = false;
+      btnToggleEl.textContent = "Detener Escaneo";
+      setStatus("escaneo activo");
+    }
+
+    function detenerEscaneo() {
+      scanningEnabled = false;
+
+      if (autoDetectTimer) {
+        clearInterval(autoDetectTimer);
+        autoDetectTimer = null;
+      }
+      consecutiveDetections = 0;
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      videoEl.srcObject = null;
+
+      overlayCtx.clearRect(0, 0, overlayEl.width, overlayEl.height);
+
+      btnCaptureEl.disabled = true;
+      btnSearchEl.disabled = true;
+      btnToggleEl.textContent = "Habilitar Escaneo";
+      setStatus("escaneo detenido");
+    }
+
+    btnToggleEl.onclick = async () => {
+      try {
+        if (currentMode !== "VIDEO") return;
+        if (scanningEnabled) {
+          detenerEscaneo();
+        } else {
+          await iniciarEscaneo();
+        }
+      } catch (err) {
+        setStatus("error: " + err.message);
+      }
+    };
+
+    async function inicializar() {
+      try {
+        setStatus("cargando MediaPipe...");
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        landmarker = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU",
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+        });
+
+        setStatus("cargando modelo ONNX...");
+        const modelUrl = "https://apivine.yepezg.com/shoot/w600k_r50.onnx";
+        const modelBytes = await fetchModelWithCache(modelUrl);
+        session = await ort.InferenceSession.create(modelBytes, {
+          executionProviders: ["wasm"],
+        });
+
+        btnModeEl.disabled = false;
+
+        try {
+          setStatus("solicitando cámara...");
+          await abrirCamara();
+          await listarCamaras();
+          btnToggleEl.disabled = false;
+          await iniciarEscaneo();
+        } catch (camErr) {
+          console.warn("No se pudo abrir cámara:", camErr.message);
+          await cambiarModo("IMAGE");
+          setStatus("cámara no disponible (" + camErr.message + "). Usa el modo Imagen.");
+        }
+      } catch (err) {
+        setStatus("error: " + err.message);
+      }
+    }
+
+    async function accessEmbedding(payload) {
+      const baseUrl = "";
+      const url = `${baseUrl}/access_embedding`;
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const text = await response.text();
+        let data;
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch (e) {
+          data = { raw: text };
+        }
+
+        if (!response.ok) {
+          const err = new Error(`HTTP ${response.status} ${response.statusText}`);
+          err.status = response.status;
+          err.body = data;
+          throw err;
+        }
+
+        return data;
+      } catch (err) {
+        // console.error("[accessEmbedding] Error:", err.message, err.body || "");
+        throw err;
+      }
+    }
+
+    // ===== MQTT =====
+    function getTabId() {
+      const KEY = "mqtt_tab_id";
+      try {
+        let id = sessionStorage.getItem(KEY);
+        if (!id) {
+          id = (crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : "tab-" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16);
+          sessionStorage.setItem(KEY, id);
+        }
+        return id;
+      } catch (e) {
+        return (crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : "tab-" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16);
+      }
+    }
+
+    const CLIENT_ID = "web-rfid-" + getTabId();
+    clientIdInput.value = CLIENT_ID;
+
+    function parseTopics() {
+      return topicsInput.value
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+    }
+
+    function connectMqtt() {
+      if (mqttClient) {
+        mqttClient.end(true);
+        mqttClient = null;
+      }
+
+      const url = brokerInput.value.trim();
+      const topics = parseTopics();
+
+      if (!url) {
+        console.error("MQTT: URL del broker vacía");
+        setInternetStatus("offline", "Internet: sin conexión");
+        return;
+      }
+      if (topics.length === 0) {
+        console.error("MQTT: sin tópicos para suscribir");
+        return;
+      }
+
+      setInternetStatus("checking", "Internet: verificando…");
+
+      mqttClient = mqtt.connect(url, {
+        clientId: CLIENT_ID,
+        clean: false,
+        keepalive: 30,
+        reconnectPeriod: 3000,
+        connectTimeout: 5000,
+      });
+
+      mqttClient.on("connect", () => {
+        console.log("MQTT conectado a", url, "clientId:", CLIENT_ID);
+
+        // WebSocket/MQTT conectado: la conexión a internet está operativa
+        setInternetStatus("online", "Internet: OK");
+
+        mqttClient.subscribe(topics, { qos: 1 }, (err, granted) => {
+          if (err) {
+            console.error("MQTT error al suscribir:", err.message);
+            return;
+          }
+          granted.forEach((g) => {
+            console.log(`MQTT suscrito a ${g.topic} (QoS ${g.qos})`);
+          });
+        });
+      });
+
+      mqttClient.on("message", (topic, message) => {
+        let raw = "";
+        try {
+          if (typeof message === "string") {
+            raw = message;
+          } else if (message instanceof Uint8Array) {
+            raw = new TextDecoder("utf-8").decode(message);
+          } else if (message && typeof message.toString === "function") {
+            raw = message.toString();
+          } else {
+            raw = String(message);
+          }
+        } catch (e) {
+          console.error("MQTT: error convirtiendo message a string", e, message);
+          return;
+        }
+
+        raw = raw.replace(/\u0000/g, "").trim();
+
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+          // Si el resultado sigue siendo un string (doble JSON), parsear otra vez
+          if (typeof parsed === "string") {
+            parsed = JSON.parse(parsed);
+          }
+        } catch (e) {
+          console.error("MQTT: JSON.parse falló. raw =", raw);
+          return;
+        }
+
+        agregarAutenticado(parsed, "rfid");
+        setStatus("acceso recibido por MQTT ✅");
+      });
+
+      mqttClient.on("reconnect", () => {
+        console.log("MQTT reconectando...");
+
+        if (navigator.onLine === false) {
+          setInternetStatus("offline", "Internet: sin conexión");
+        } else {
+          setInternetStatus("reconnecting", "Internet: reconectando…");
+        }
+      });
+
+      mqttClient.on("offline", () => {
+        setInternetStatus("offline", "Internet: sin conexión");
+      });
+
+      mqttClient.on("close", () => {
+        if (navigator.onLine === false) {
+          setInternetStatus("offline", "Internet: sin conexión");
+        } else {
+          setInternetStatus("reconnecting", "Internet: reconectando…");
+        }
+      });
+
+      mqttClient.on("error", (err) => {
+        console.error("MQTT error:", err);
+
+        if (!mqttClient || !mqttClient.connected) {
+          setInternetStatus("offline", "Internet: sin conexión");
+        }
+      });
+
+      mqttClient.on("end", () => {
+        setInternetStatus("offline", "Internet: sin conexión");
+      });
+    }
+
+    window.addEventListener("offline", () => {
+      setInternetStatus("offline", "Internet: sin conexión");
+    });
+
+    window.addEventListener("online", () => {
+      if (!mqttClient || !mqttClient.connected) {
+        setInternetStatus("reconnecting", "Internet: reconectando…");
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      connectMqtt();
+    });
+
+    inicializar();
+  </script>
+</body>
+</html>

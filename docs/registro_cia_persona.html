@@ -1,0 +1,2200 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Registro de Persona</title>
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --danger: #cf222e;
+      --danger-bg: #ffebe9;
+      --success: #1a7f37;
+      --success-bg: #dafbe1;
+      --radius: 8px;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      --focus: 0 0 0 3px rgba(9, 105, 218, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .required::after {
+      content: " *";
+      color: var(--danger);
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    input:disabled,
+    select:disabled {
+      background: #f6f8fa;
+      color: #8c959f;
+      cursor: not-allowed;
+    }
+
+    input:invalid:not(:placeholder-shown) {
+      border-color: var(--danger);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    button:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f3f4f6;
+    }
+
+    .btn-danger {
+      background: var(--surface);
+      color: var(--danger);
+      border-color: #ffcecb;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .btn-sm {
+      height: 34px;
+      padding: 0 12px;
+      font-size: 0.85rem;
+    }
+
+    .form-alert {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .form-alert.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #aceebb;
+    }
+
+    .form-alert.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #ffcecb;
+    }
+
+    .doc-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      grid-column: 1 / -1;
+    }
+
+    .doc-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .doc-inputs {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .doc-inputs .field-tipnip {
+      flex: 0 0 76px;
+      max-width: 76px;
+    }
+
+    .doc-inputs .field-tipnip select {
+      padding-left: 8px;
+      padding-right: 8px;
+      text-align: center;
+    }
+
+    .doc-inputs .field-codnip {
+      flex: 0 0 170px;
+      max-width: 170px;
+    }
+
+    .doc-inputs .btn-search {
+      flex: 0 0 auto;
+      width: 40px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .doc-inputs .btn-search i {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0 20px;
+    }
+
+    .phones-section h2,
+    .rfid-section h2,
+    .face-section h2 {
+      font-size: 1.15rem;
+      margin: 0 0 12px;
+    }
+
+    .phones-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .phone-block {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: #fbfcfd;
+    }
+
+    .phone-block .phone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .phone-actions-row,
+    .rfid-actions-row,
+    .face-actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    .btn-add-phone {
+      width: 40px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-add-phone i {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .rfid-section,
+    .face-section {
+      margin-top: 8px;
+    }
+
+    .rfid-grid {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .rfid-grid .field-rfid-id {
+      flex: 0 0 260px;
+      max-width: 260px;
+    }
+
+    .rfid-grid .rfid-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+
+    .rfid-grid .rfid-check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .rfid-grid .rfid-check-row label {
+      margin: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .rfid-grid .btn-show-rfid {
+      flex: 0 0 auto;
+      height: 40px;
+    }
+
+    .final-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .face-camera-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 0;
+      margin-top: 10px;
+    }
+
+    #faceVideo {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #111;
+      max-width: 100%;
+      height: auto;
+      display: block;
+      width: 320px;
+    }
+
+    #faceOverlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    #faceAligned { display: none; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 760px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      height: auto;
+      font-size: 1.25rem;
+      line-height: 1;
+      padding: 6px 8px;
+      color: var(--muted);
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      background: #f3f4f6;
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .filters-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      margin-top: 4px;
+    }
+
+    .filters-actions .btn-icon {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .filters-actions .btn-icon i {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .results {
+      margin-top: 16px;
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .results-table th,
+    .results-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .results-table th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: #fafbfc;
+    }
+
+    .results-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .results-table tbody tr:hover,
+    .results-table tbody tr:focus-visible {
+      background: #eef6ff;
+      outline: none;
+    }
+
+    .results-table tbody tr.selected {
+      background: #dbeafe;
+    }
+
+    .state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .state.error {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-radius: 6px;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pagination-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        margin: 12px auto;
+        padding: 0 12px 32px;
+      }
+
+      h1 {
+        font-size: 1.35rem;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .form-grid,
+      .filters,
+      .phone-block .phone-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .doc-row {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .doc-group {
+        flex: 1 1 100%;
+      }
+
+      .doc-inputs {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .doc-inputs .field-tipnip {
+        flex: 0 0 84px;
+        max-width: 84px;
+      }
+
+      .doc-inputs .field-codnip {
+        flex: 1 1 auto;
+        max-width: none;
+      }
+
+      .doc-inputs .btn-search {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+
+      .filters-actions {
+        flex-wrap: wrap;
+      }
+
+      .filters-actions .btn-icon {
+        flex: 0 0 auto;
+      }
+
+      .actions,
+      .phone-actions-row,
+      .rfid-actions-row,
+      .face-actions-row,
+      .final-actions {
+        flex-direction: column;
+      }
+
+      .actions button,
+      .phone-actions-row button,
+      .rfid-actions-row button,
+      .face-actions-row button,
+      .final-actions button {
+        width: 100%;
+      }
+
+      .rfid-grid {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .rfid-grid .field-rfid-id {
+        flex: 1 1 auto;
+        max-width: none;
+      }
+
+      .rfid-grid .rfid-check-row {
+        height: auto;
+      }
+
+      .rfid-grid .btn-show-rfid {
+        width: 100%;
+      }
+
+      #faceVideo {
+        width: 100%;
+      }
+
+      .results-table thead {
+        display: none;
+      }
+
+      .results-table,
+      .results-table tbody,
+      .results-table tr,
+      .results-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .results-table tr {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin-bottom: 10px;
+        padding: 8px 10px;
+      }
+
+      .results-table td {
+        border-bottom: none;
+        padding: 4px 0;
+        display: flex;
+        gap: 8px;
+      }
+
+      .results-table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--muted);
+        min-width: 90px;
+        flex-shrink: 0;
+      }
+
+      .modal-backdrop {
+        padding: 8px;
+      }
+
+      .modal {
+        max-height: 96vh;
+      }
+
+      .modal-header,
+      .modal-body,
+      .modal-footer {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .modal-footer {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .pagination {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Registro de persona</h1>
+
+    <form id="personForm" class="card" novalidate>
+      <input type="hidden" id="nropersona" name="nropersona" value="" />
+
+      <div class="form-grid">
+        <div class="doc-row">
+          <div class="doc-group">
+            <label for="codnip" class="required">Nro. Documento</label>
+            <div class="doc-inputs">
+              <div class="field field-tipnip">
+                <select id="tipnip" name="tipnip" required aria-label="Tipo de documento">
+                  <option value="V" selected>V</option>
+                  <option value="E">E</option>
+                </select>
+              </div>
+
+              <div class="field field-codnip">
+                <input
+                  id="codnip"
+                  name="codnip"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]{1,10}"
+                  maxlength="10"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+
+              <button
+                type="button"
+                id="btnOpenSearch"
+                class="btn-secondary btn-search"
+                aria-label="Buscar"
+                title="Buscar"
+              >
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="nombreprimero" class="required">Primer nombre</label>
+          <input id="nombreprimero" name="nombreprimero" type="text" maxlength="256" required autocomplete="given-name" />
+        </div>
+
+        <div class="field">
+          <label for="nombresegundo">Segundo nombre</label>
+          <input id="nombresegundo" name="nombresegundo" type="text" maxlength="256" autocomplete="additional-name" />
+        </div>
+
+        <div class="field">
+          <label for="apellidoprimero" class="required">Primer apellido</label>
+          <input id="apellidoprimero" name="apellidoprimero" type="text" maxlength="256" required autocomplete="family-name" />
+        </div>
+
+        <div class="field">
+          <label for="apellidosegundo">Segundo apellido</label>
+          <input id="apellidosegundo" name="apellidosegundo" type="text" maxlength="256" />
+        </div>
+
+        <div class="field">
+          <label for="sexocod" class="required">Sexo</label>
+          <select id="sexocod" name="sexocod" required>
+            <option value="M">Hombre</option>
+            <option value="F">Mujer</option>
+            <option value="O" selected>No especificado</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="estadocivilcod">Estado civil</label>
+          <select id="estadocivilcod" name="estadocivilcod">
+            <option value="">— Seleccione —</option>
+            <option value="S">Solter@</option>
+            <option value="C">Casad@</option>
+            <option value="D">Divorciad@</option>
+            <option value="V">Viud@</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fechanacimiento">Fecha de nacimiento</label>
+          <input
+            id="fechanacimiento"
+            name="fechanacimiento"
+            type="text"
+            inputmode="numeric"
+            maxlength="10"
+            pattern="^\d{4}/\d{2}/\d{2}$"
+            autocomplete="bday"
+          />
+        </div>
+
+        <div class="field">
+          <label for="email_1">Correo electrónico</label>
+          <input id="email_1" name="email_1" type="email" maxlength="256" autocomplete="email" />
+        </div>
+
+        <div class="field">
+          <label for="tipopersona" class="required">Rol</label>
+          <select id="tipopersona" name="tipopersona" required>
+            <option value="AS" selected>Asesor</option>
+            <option value="O">Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="formAlert" class="form-alert" hidden></div>
+
+      <div class="actions">
+        <button type="submit" id="btnSubmit" class="btn-primary">Adicionar registro</button>
+      </div>
+
+      <hr class="divider" id="phonesDivider" hidden />
+
+      <section id="phonesSection" class="phones-section" hidden>
+        <h2>Teléfonos de la persona</h2>
+        <div id="phonesList" class="phones-list"></div>
+
+        <div class="phone-actions-row">
+          <button
+            type="button"
+            id="btnAddPhone"
+            class="btn-secondary btn-add-phone"
+            aria-label="Agregar teléfono"
+            title="Agregar teléfono"
+          >
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="btnRegisterPhones" class="btn-primary">
+            Registrar Teléfonos
+          </button>
+        </div>
+
+        <div id="phonesAlert" class="form-alert" hidden></div>
+      </section>
+
+      <hr class="divider" id="rfidDivider" hidden />
+
+      <section id="rfidSection" class="rfid-section" hidden>
+        <h2>RFID de la persona</h2>
+
+        <input type="hidden" id="rfidTipo" value="rfid" />
+
+        <div class="rfid-grid">
+          <div class="field field-rfid-id">
+            <label for="rfidIdentificador">Identificador</label>
+            <input
+              id="rfidIdentificador"
+              type="text"
+              maxlength="64"
+              autocomplete="off"
+              placeholder="Identificador RFID"
+            />
+          </div>
+
+          <div class="rfid-check-row">
+            <input type="checkbox" id="rfidActivo" checked />
+            <label for="rfidActivo">Activo</label>
+          </div>
+
+          <button type="button" id="btnShowRfid" class="btn-secondary btn-show-rfid">
+            Mostrar RFID
+          </button>
+        </div>
+
+        <div class="rfid-actions-row">
+          <button type="button" id="btnRegisterRfid" class="btn-primary">
+            Registrar RFID
+          </button>
+        </div>
+
+        <div id="rfidAlert" class="form-alert" hidden></div>
+      </section>
+
+      <hr class="divider" id="faceDivider" hidden />
+
+      <section id="faceSection" class="face-section" hidden>
+        <h2>Embedding facial</h2>
+
+        <input type="hidden" id="faceTipo" value="facialEmbedding" />
+
+        <div class="face-camera-wrap" id="faceCameraWrap" style="display:none;">
+          <video id="faceVideo" width="320" height="240" autoplay playsinline muted></video>
+          <canvas id="faceOverlay" width="320" height="240"></canvas>
+        </div>
+        <canvas id="faceAligned" width="112" height="112"></canvas>
+
+        <div class="face-actions-row">
+          <button type="button" id="btnInitFace" class="btn-primary">
+            Inicializar Captura
+          </button>
+          <button type="button" id="btnCaptureFace" class="btn-secondary" style="display:none;">
+            Capturar embedding
+          </button>
+        </div>
+
+        <div id="faceAlert" class="form-alert" hidden></div>
+      </section>
+
+      <div class="final-actions">
+        <button type="button" id="btnResetForm" class="btn-secondary">Limpiar</button>
+      </div>
+    </form>
+  </main>
+
+  <!-- Modal de búsqueda -->
+  <div
+    class="modal-backdrop"
+    id="searchModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="searchModalTitle"
+    aria-hidden="true"
+  >
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="searchModalTitle">Consultar personas</h2>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="Cerrar" title="Cerrar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="searchForm" class="filters" novalidate>
+          <div class="field">
+            <label for="filterCodnip">Número de documento</label>
+            <input
+              id="filterCodnip"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{0,10}"
+              maxlength="10"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="filterNombre">Nombre</label>
+            <input
+              id="filterNombre"
+              type="text"
+              maxlength="256"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filters-actions">
+            <button
+              type="submit"
+              class="btn-primary btn-icon"
+              aria-label="Buscar"
+              title="Buscar"
+            >
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </button>
+
+            <button
+              type="button"
+              id="btnClearFilters"
+              class="btn-secondary btn-icon"
+              aria-label="Limpiar"
+              title="Limpiar"
+            >
+              <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+            </button>
+          </div>
+        </form>
+
+        <div id="searchState" class="state" hidden></div>
+
+        <div class="results" id="searchResults" hidden>
+          <table class="results-table" aria-label="Resultados de personas">
+            <thead>
+              <tr>
+                <th scope="col">Documento</th>
+                <th scope="col">Nombre completo</th>
+                <th scope="col">Email</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="pagination-info" id="paginationInfo">—</span>
+        <div class="pagination">
+          <button type="button" id="btnPrevPage" class="btn-secondary btn-sm" disabled>Anterior</button>
+          <button type="button" id="btnNextPage" class="btn-secondary btn-sm" disabled>Siguiente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.mjs";
+
+    (function () {
+      "use strict";
+
+      const API_LIST_URL = "/cia_full_persona/list";
+      const API_CREATE_URL = "/cia_full_persona";
+      const API_PHONE_URL = "/cia_persona_telefono";
+      const API_CREDENTIAL_URL = "/cia_persona_credencial";
+      const DEFAULT_PAGE_SIZE = 15;
+      const IDCIA = 1;
+      const MAX_PHONES = 3;
+
+      const PHONE_TYPES = [
+        { value: "CEL", label: "Celular" },
+        { value: "F", label: "Fijo" },
+        { value: "O", label: "Otro" },
+      ];
+
+      const form = document.getElementById("personForm");
+      const formAlert = document.getElementById("formAlert");
+      const btnSubmit = document.getElementById("btnSubmit");
+      const btnResetForm = document.getElementById("btnResetForm");
+      const nropersonaEl = document.getElementById("nropersona");
+      const tipnipEl = document.getElementById("tipnip");
+      const codnipEl = document.getElementById("codnip");
+      const tipopersonaEl = document.getElementById("tipopersona");
+      const nombreprimeroEl = document.getElementById("nombreprimero");
+      const nombresegundoEl = document.getElementById("nombresegundo");
+      const apellidoprimeroEl = document.getElementById("apellidoprimero");
+      const apellidosegundoEl = document.getElementById("apellidosegundo");
+      const sexocodEl = document.getElementById("sexocod");
+      const estadocivilcodEl = document.getElementById("estadocivilcod");
+      const fechanacimientoEl = document.getElementById("fechanacimiento");
+      const email1El = document.getElementById("email_1");
+
+      const btnOpenSearch = document.getElementById("btnOpenSearch");
+      const modal = document.getElementById("searchModal");
+      const btnCloseModal = document.getElementById("btnCloseModal");
+      const searchForm = document.getElementById("searchForm");
+      const filterCodnipEl = document.getElementById("filterCodnip");
+      const filterNombreEl = document.getElementById("filterNombre");
+      const btnClearFilters = document.getElementById("btnClearFilters");
+      const searchState = document.getElementById("searchState");
+      const searchResults = document.getElementById("searchResults");
+      const resultsBody = document.getElementById("resultsBody");
+      const paginationInfo = document.getElementById("paginationInfo");
+      const btnPrevPage = document.getElementById("btnPrevPage");
+      const btnNextPage = document.getElementById("btnNextPage");
+
+      const phonesDivider = document.getElementById("phonesDivider");
+      const phonesSection = document.getElementById("phonesSection");
+      const phonesList = document.getElementById("phonesList");
+      const btnAddPhone = document.getElementById("btnAddPhone");
+      const btnRegisterPhones = document.getElementById("btnRegisterPhones");
+      const phonesAlert = document.getElementById("phonesAlert");
+
+      const rfidDivider = document.getElementById("rfidDivider");
+      const rfidSection = document.getElementById("rfidSection");
+      const rfidIdentificadorEl = document.getElementById("rfidIdentificador");
+      const rfidActivoEl = document.getElementById("rfidActivo");
+      const btnShowRfid = document.getElementById("btnShowRfid");
+      const btnRegisterRfid = document.getElementById("btnRegisterRfid");
+      const rfidAlert = document.getElementById("rfidAlert");
+
+      const faceDivider = document.getElementById("faceDivider");
+      const faceSection = document.getElementById("faceSection");
+      const faceCameraWrap = document.getElementById("faceCameraWrap");
+      const faceVideoEl = document.getElementById("faceVideo");
+      const faceOverlayEl = document.getElementById("faceOverlay");
+      const faceOverlayCtx = faceOverlayEl.getContext("2d");
+      const faceAlignedEl = document.getElementById("faceAligned");
+      const faceCtx = faceAlignedEl.getContext("2d", { willReadFrequently: true });
+      const btnInitFace = document.getElementById("btnInitFace");
+      const btnCaptureFace = document.getElementById("btnCaptureFace");
+      const faceAlert = document.getElementById("faceAlert");
+
+      const state = {
+        pagina: 1,
+        regsXPagina: DEFAULT_PAGE_SIZE,
+        paginas: 0,
+        totalRegistros: 0,
+        loading: false,
+        lastTrigger: null,
+        rfidExists: false,
+      };
+
+      let faceLandmarker = null;
+      let faceSession = null;
+      let faceStream = null;
+      let faceReady = false;
+      let lastFaceEmbedding = null;
+      let faceDetectTimer = null;
+
+      const MODEL_CACHE = "vine-models-v1";
+
+      const showFormAlert = (message, type) => {
+        formAlert.textContent = message;
+        formAlert.hidden = false;
+        formAlert.classList.remove("success", "error");
+        formAlert.classList.add(type === "success" ? "success" : "error");
+      };
+
+      const hideFormAlert = () => {
+        formAlert.hidden = true;
+        formAlert.textContent = "";
+        formAlert.classList.remove("success", "error");
+      };
+
+      const showPhonesAlert = (message, type) => {
+        phonesAlert.textContent = message;
+        phonesAlert.hidden = false;
+        phonesAlert.classList.remove("success", "error");
+        phonesAlert.classList.add(type === "success" ? "success" : "error");
+      };
+
+      const hidePhonesAlert = () => {
+        phonesAlert.hidden = true;
+        phonesAlert.textContent = "";
+        phonesAlert.classList.remove("success", "error");
+      };
+
+      const showRfidAlert = (message, type) => {
+        rfidAlert.textContent = message;
+        rfidAlert.hidden = false;
+        rfidAlert.classList.remove("success", "error");
+        rfidAlert.classList.add(type === "success" ? "success" : "error");
+      };
+
+      const hideRfidAlert = () => {
+        rfidAlert.hidden = true;
+        rfidAlert.textContent = "";
+        rfidAlert.classList.remove("success", "error");
+      };
+
+      const showFaceAlert = (message, type) => {
+        faceAlert.textContent = message;
+        faceAlert.hidden = false;
+        faceAlert.classList.remove("success", "error");
+        faceAlert.classList.add(type === "success" ? "success" : "error");
+      };
+
+      const hideFaceAlert = () => {
+        faceAlert.hidden = true;
+        faceAlert.textContent = "";
+        faceAlert.classList.remove("success", "error");
+      };
+
+      const setPersonFormDisabled = (disabled) => {
+        const controls = form.querySelectorAll(
+          "input, select, button, textarea"
+        );
+        controls.forEach((el) => {
+          if (el === btnResetForm) return;
+          if (el.closest("#phonesSection")) return;
+          if (el.closest("#rfidSection")) return;
+          if (el.closest("#faceSection")) return;
+          el.disabled = disabled;
+        });
+        if (btnOpenSearch) btnOpenSearch.disabled = disabled;
+      };
+
+      const mostrarSeccionTelefonos = (telefonos) => {
+        phonesDivider.hidden = false;
+        phonesSection.hidden = false;
+        phonesList.innerHTML = "";
+        hidePhonesAlert();
+
+        const list = Array.isArray(telefonos) ? telefonos.slice(0, MAX_PHONES) : [];
+
+        if (list.length > 0) {
+          list.forEach((tel) => {
+            addPhoneBlock({
+              tipo: tel.tipo || "CEL",
+              paiscod: tel.paiscod || "+58",
+              areacod: tel.areacod || "",
+              numero: tel.numero || "",
+              telefono: tel.telefono || "",
+            });
+          });
+        } else {
+          addPhoneBlock();
+        }
+
+        updateAddPhoneButtonState();
+      };
+
+      const ocultarSeccionTelefonos = () => {
+        phonesDivider.hidden = true;
+        phonesSection.hidden = true;
+        phonesList.innerHTML = "";
+        hidePhonesAlert();
+      };
+
+      const mostrarSeccionRfid = () => {
+        rfidDivider.hidden = false;
+        rfidSection.hidden = false;
+        hideRfidAlert();
+        rfidIdentificadorEl.value = "";
+        rfidIdentificadorEl.disabled = false;
+        rfidActivoEl.checked = true;
+        state.rfidExists = false;
+      };
+
+      const ocultarSeccionRfid = () => {
+        rfidDivider.hidden = true;
+        rfidSection.hidden = true;
+        rfidIdentificadorEl.value = "";
+        rfidActivoEl.checked = true;
+        hideRfidAlert();
+        state.rfidExists = false;
+      };
+
+      const detenerCamaraFacial = () => {
+        if (faceDetectTimer) {
+          clearInterval(faceDetectTimer);
+          faceDetectTimer = null;
+        }
+        if (faceStream) {
+          faceStream.getTracks().forEach((track) => track.stop());
+          faceStream = null;
+        }
+        faceVideoEl.srcObject = null;
+        faceOverlayCtx.clearRect(0, 0, faceOverlayEl.width, faceOverlayEl.height);
+        faceReady = false;
+        faceCameraWrap.style.display = "none";
+        btnCaptureFace.style.display = "none";
+        btnInitFace.disabled = false;
+        btnInitFace.textContent = "Inicializar Captura";
+      };
+
+      const mostrarSeccionFace = () => {
+        faceDivider.hidden = false;
+        faceSection.hidden = false;
+        hideFaceAlert();
+        detenerCamaraFacial();
+        faceCameraWrap.style.display = "none";
+        btnCaptureFace.style.display = "none";
+        btnInitFace.disabled = false;
+        btnInitFace.textContent = "Inicializar Captura";
+      };
+
+      const ocultarSeccionFace = () => {
+        faceDivider.hidden = true;
+        faceSection.hidden = true;
+        hideFaceAlert();
+        detenerCamaraFacial();
+      };
+
+      const updateAddPhoneButtonState = () => {
+        const count = phonesList.querySelectorAll(".phone-block").length;
+        btnAddPhone.disabled = count >= MAX_PHONES;
+      };
+
+      const buildPhoneTypeOptions = (selected) => {
+        const selectedValue = PHONE_TYPES.some((t) => t.value === selected)
+          ? selected
+          : "CEL";
+
+        return PHONE_TYPES.map(
+          (t) =>
+            `<option value="${t.value}" ${t.value === selectedValue ? "selected" : ""}>${t.label}</option>`
+        ).join("");
+      };
+
+      const buildPhoneBlock = (data = {}) => {
+        const block = document.createElement("div");
+        block.className = "phone-block";
+
+        const nropersona = nropersonaEl.value || "";
+        const tipoSelected = data.tipo || "CEL";
+
+        block.innerHTML = `
+          <input type="hidden" class="phone-nropersona" value="${escapeHtml(nropersona)}" />
+          <input type="hidden" class="phone-paiscod" value="${escapeHtml(data.paiscod || "+58")}" />
+          <input type="hidden" class="phone-telefono" value="${escapeHtml(data.telefono || "")}" />
+
+          <div class="phone-grid">
+            <div class="field">
+              <label class="required">Tipo</label>
+              <select class="phone-tipo" required>
+                ${buildPhoneTypeOptions(tipoSelected)}
+              </select>
+            </div>
+            <div class="field">
+              <label class="required">Código de área</label>
+              <input
+                type="text"
+                class="phone-areacod"
+                maxlength="8"
+                required
+                value="${escapeHtml(data.areacod || "")}"
+              />
+            </div>
+            <div class="field">
+              <label class="required">Número</label>
+              <input
+                type="text"
+                class="phone-numero"
+                maxlength="48"
+                required
+                value="${escapeHtml(data.numero || "")}"
+              />
+            </div>
+          </div>
+        `;
+
+        return block;
+      };
+
+      const addPhoneBlock = (data = {}) => {
+        const current = phonesList.querySelectorAll(".phone-block").length;
+        if (current >= MAX_PHONES) return;
+
+        const block = buildPhoneBlock(data);
+        phonesList.appendChild(block);
+        updateAddPhoneButtonState();
+      };
+
+      const limpiarFormulario = () => {
+        nropersonaEl.value = "";
+        tipnipEl.value = "V";
+        codnipEl.value = "";
+        nombreprimeroEl.value = "";
+        nombresegundoEl.value = "";
+        apellidoprimeroEl.value = "";
+        apellidosegundoEl.value = "";
+        sexocodEl.value = "O";
+        estadocivilcodEl.value = "";
+        fechanacimientoEl.value = "";
+        fechanacimientoEl.setCustomValidity("");
+        email1El.value = "";
+        tipopersonaEl.value = "AS";
+        hideFormAlert();
+        ocultarSeccionTelefonos();
+        ocultarSeccionRfid();
+        ocultarSeccionFace();
+        setPersonFormDisabled(false);
+      };
+
+      const showState = (message, isError) => {
+        searchState.textContent = message;
+        searchState.hidden = false;
+        searchState.classList.toggle("error", Boolean(isError));
+        searchResults.hidden = true;
+        paginationInfo.textContent = "—";
+        btnPrevPage.disabled = true;
+        btnNextPage.disabled = true;
+      };
+
+      const hideState = () => {
+        searchState.hidden = true;
+        searchState.classList.remove("error");
+      };
+
+      const escapeHtml = (value) => {
+        const div = document.createElement("div");
+        div.textContent = value == null ? "" : String(value);
+        return div.innerHTML;
+      };
+
+      const buildDocumento = (item) => `${item.tipnip || ""}${item.codnip || ""}`;
+
+      const setLoading = (loading) => {
+        state.loading = loading;
+        btnPrevPage.disabled = loading || state.pagina <= 1;
+        btnNextPage.disabled = loading || state.pagina >= state.paginas;
+
+        const submitBtn = searchForm.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.disabled = loading;
+        }
+      };
+
+      const renderResults = (data) => {
+        state.totalRegistros = Number(data.total_registros) || 0;
+        state.pagina = Number(data.pagina) || 1;
+        state.regsXPagina = Number(data.regs_x_pagina) || DEFAULT_PAGE_SIZE;
+        state.paginas = Number(data.paginas) || 0;
+
+        const results = Array.isArray(data.results) ? data.results : [];
+
+        if (results.length === 0) {
+          showState("No se encontraron resultados para la búsqueda.", false);
+          return;
+        }
+
+        hideState();
+        resultsBody.innerHTML = "";
+
+        results.forEach((item) => {
+          const tr = document.createElement("tr");
+          tr.tabIndex = 0;
+          tr.setAttribute("role", "button");
+          tr.setAttribute("aria-label", `Seleccionar a ${item.nombrecompleto || "persona"}`);
+
+          const documento = buildDocumento(item);
+          const nombre = item.nombrecompleto || "";
+          const email = item.email_1 || "";
+
+          tr.innerHTML = `
+            <td data-label="Documento">${escapeHtml(documento)}</td>
+            <td data-label="Nombre">${escapeHtml(nombre)}</td>
+            <td data-label="Email">${escapeHtml(email)}</td>
+          `;
+
+          const selectRow = () => {
+            fillFormFromResult(item);
+            closeModal();
+          };
+
+          tr.addEventListener("click", selectRow);
+          tr.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectRow();
+            }
+          });
+
+          resultsBody.appendChild(tr);
+        });
+
+        searchResults.hidden = false;
+        paginationInfo.textContent = `Página ${state.pagina} de ${state.paginas} · ${state.totalRegistros} registros`;
+        btnPrevPage.disabled = state.pagina <= 1;
+        btnNextPage.disabled = state.pagina >= state.paginas;
+      };
+
+      const loadPersonaRecord = (item) => {
+        if (!item || typeof item !== "object") return;
+
+        limpiarFormulario();
+
+        if (item.nropersona != null) nropersonaEl.value = String(item.nropersona);
+        if (item.tipnip != null) tipnipEl.value = item.tipnip || "V";
+        if (item.codnip != null) codnipEl.value = item.codnip || "";
+        if (item.tipopersona != null) tipopersonaEl.value = item.tipopersona || "AS";
+        if (item.nombreprimero != null) nombreprimeroEl.value = item.nombreprimero || "";
+        if (item.nombresegundo != null) nombresegundoEl.value = item.nombresegundo || "";
+        if (item.apellidoprimero != null) apellidoprimeroEl.value = item.apellidoprimero || "";
+        if (item.apellidosegundo != null) apellidosegundoEl.value = item.apellidosegundo || "";
+        if (item.sexocod != null) sexocodEl.value = item.sexocod || "O";
+        if (item.estadocivilcod != null) estadocivilcodEl.value = item.estadocivilcod || "";
+        if (item.fechanacimiento != null) fechanacimientoEl.value = item.fechanacimiento || "";
+        if (item.email_1 != null) email1El.value = item.email_1 || "";
+
+        setPersonFormDisabled(true);
+        mostrarSeccionTelefonos(item.telefonos || []);
+        mostrarSeccionRfid();
+        mostrarSeccionFace();
+      };
+
+      const fillFormFromResult = (item) => {
+        loadPersonaRecord(item);
+      };
+
+      const fetchPersonas = async (pagina) => {
+        if (state.loading) return;
+
+        setLoading(true);
+        showState("Cargando...", false);
+
+        const payload = {
+          pagina,
+          regs_x_pagina: state.regsXPagina,
+          idcia: IDCIA,
+        };
+
+        const codnip = filterCodnipEl.value.trim();
+        const nombre = filterNombreEl.value.trim();
+
+        if (codnip) payload.codnip = codnip;
+        if (nombre) payload.nombre = nombre;
+
+        try {
+          const response = await fetch(API_LIST_URL, {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (response.status === 404) {
+            showState("No se encontraron resultados para la búsqueda.", false);
+            setLoading(false);
+            return;
+          }
+
+          if (response.status === 400) {
+            showState("Hubo un error en la consulta. Verifica los filtros e intenta nuevamente.", true);
+            setLoading(false);
+            return;
+          }
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const data = await response.json();
+          renderResults(data);
+        } catch (error) {
+          console.error("Error consultando personas:", error);
+          showState("No se pudo completar la consulta. Intenta nuevamente.", true);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const extractErrorMessage = (body, fallback) => {
+        if (!body) return fallback;
+        if (typeof body === "string") return body;
+        return (
+          body.mensaje ||
+          body.error_mesaje ||
+          body.descripcion ||
+          body.message ||
+          fallback
+        );
+      };
+
+      const guardarPersona = async () => {
+        hideFormAlert();
+
+        const payload = {
+          idcia: IDCIA,
+          tipnip: tipnipEl.value,
+          codnip: codnipEl.value.trim(),
+          tipopersona: tipopersonaEl.value,
+          nombreprimero: nombreprimeroEl.value.trim(),
+          apellidoprimero: apellidoprimeroEl.value.trim(),
+          sexocod: sexocodEl.value,
+        };
+
+        if (nropersonaEl.value) payload.nropersona = Number(nropersonaEl.value);
+
+        const nombresegundo = nombresegundoEl.value.trim();
+        if (nombresegundo) payload.nombresegundo = nombresegundo;
+
+        const apellidosegundo = apellidosegundoEl.value.trim();
+        if (apellidosegundo) payload.apellidosegundo = apellidosegundo;
+
+        const estadocivilcod = estadocivilcodEl.value.trim();
+        if (estadocivilcod) payload.estadocivilcod = estadocivilcod;
+
+        const fechanacimiento = fechanacimientoEl.value.trim();
+        if (fechanacimiento) payload.fechanacimiento = fechanacimiento;
+
+        const email1 = email1El.value.trim();
+        if (email1) payload.email_1 = email1;
+
+        btnSubmit.disabled = true;
+        const originalLabel = btnSubmit.textContent;
+        btnSubmit.textContent = "Guardando...";
+
+        try {
+          const response = await fetch(API_CREATE_URL, {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          let data = {};
+          const text = await response.text();
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (e) {
+            data = { raw: text };
+          }
+
+          if (!response.ok) {
+            const msg = extractErrorMessage(data, `Error HTTP ${response.status}`);
+            showFormAlert("El proceso falló: " + msg, "error");
+            return;
+          }
+
+          const registro = (data && typeof data === "object")
+            ? (data.result || data.data || data)
+            : {};
+
+          loadPersonaRecord(registro);
+
+          showFormAlert("Registro guardado correctamente.", "success");
+        } catch (error) {
+          console.error("Error guardando persona:", error);
+          showFormAlert("El proceso falló: " + (error.message || "error de red"), "error");
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = originalLabel;
+        }
+      };
+
+      const registrarTelefonos = async () => {
+        hidePhonesAlert();
+
+        const blocks = Array.from(phonesList.querySelectorAll(".phone-block"));
+        if (blocks.length === 0) {
+          showPhonesAlert("Debe agregar al menos un teléfono.", "error");
+          return;
+        }
+
+        const telefonos = blocks.map((block) => {
+          const tipo = block.querySelector(".phone-tipo").value.trim();
+          const paiscod = block.querySelector(".phone-paiscod").value.trim() || "+58";
+          const areacod = block.querySelector(".phone-areacod").value.trim();
+          const numero = block.querySelector(".phone-numero").value.trim();
+          const nropersonaBlock = block.querySelector(".phone-nropersona").value.trim();
+          const telefonoInput = block.querySelector(".phone-telefono").value.trim();
+
+          const telefono = telefonoInput || `${paiscod}${areacod}${numero}`;
+
+          return {
+            nropersona: Number(nropersonaBlock || nropersonaEl.value) || 0,
+            telefono,
+            tipo,
+            paiscod,
+            areacod,
+            numero,
+          };
+        });
+
+        for (const tel of telefonos) {
+          if (!tel.tipo || !tel.areacod || !tel.numero) {
+            showPhonesAlert("Complete todos los campos de los teléfonos.", "error");
+            return;
+          }
+        }
+
+        const payload = {
+          idcia: IDCIA,
+          nropersona: Number(nropersonaEl.value) || 0,
+          telefonos,
+        };
+
+        btnRegisterPhones.disabled = true;
+        const originalLabel = btnRegisterPhones.textContent;
+        btnRegisterPhones.textContent = "Registrando...";
+
+        try {
+          const response = await fetch(API_PHONE_URL, {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          let data = {};
+          const text = await response.text();
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (e) {
+            data = { raw: text };
+          }
+
+          if (!response.ok) {
+            const msg = extractErrorMessage(data, `Error HTTP ${response.status}`);
+            showPhonesAlert("El proceso falló: " + msg, "error");
+            return;
+          }
+
+          const registro = (data && typeof data === "object")
+            ? (data.result || data.data || data)
+            : {};
+
+          loadPersonaRecord(registro);
+          showPhonesAlert("Teléfonos registrados correctamente.", "success");
+        } catch (error) {
+          console.error("Error registrando teléfonos:", error);
+          showPhonesAlert("El proceso falló: " + (error.message || "error de red"), "error");
+        } finally {
+          btnRegisterPhones.disabled = false;
+          btnRegisterPhones.textContent = originalLabel;
+        }
+      };
+
+      const buscarRfid = async () => {
+        hideRfidAlert();
+
+        const nropersona = Number(nropersonaEl.value) || 0;
+        const tipo = (document.getElementById("rfidTipo")?.value || "rfid").trim();
+
+        if (!nropersona) {
+          showRfidAlert("Seleccione primero una persona.", "error");
+          return;
+        }
+
+        btnShowRfid.disabled = true;
+        const originalText = btnShowRfid.textContent;
+        btnShowRfid.textContent = "Consultando...";
+
+        try {
+          const url = `${API_CREDENTIAL_URL}/${encodeURIComponent(IDCIA)}/${encodeURIComponent(nropersona)}/${encodeURIComponent(tipo)}`;
+          const response = await fetch(url, {
+            method: "GET",
+            headers: { "Accept": "application/json" },
+          });
+
+          let data = {};
+          const text = await response.text();
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (e) {
+            data = { raw: text };
+          }
+
+          if (!response.ok) {
+            if (response.status === 404) {
+              state.rfidExists = false;
+              rfidIdentificadorEl.value = "";
+              rfidActivoEl.checked = true;
+              rfidIdentificadorEl.disabled = false;
+              showRfidAlert("No tiene RFID registrado. Puede crearlo.", "success");
+              return;
+            }
+            const msg = extractErrorMessage(data, `Error HTTP ${response.status}`);
+            showRfidAlert("El proceso falló: " + msg, "error");
+            return;
+          }
+
+          const registro = (data && typeof data === "object")
+            ? (data.result || data.data || data)
+            : {};
+
+          const identificador = registro.identificador || "";
+          rfidIdentificadorEl.value = identificador;
+          rfidActivoEl.checked = registro.activo === true || registro.activo === "true" || registro.activo === 1;
+          rfidIdentificadorEl.disabled = true;
+          state.rfidExists = true;
+          showRfidAlert("RFID encontrado.", "success");
+        } catch (error) {
+          console.error("Error consultando RFID:", error);
+          showRfidAlert("El proceso falló: " + (error.message || "error de red"), "error");
+        } finally {
+          btnShowRfid.disabled = false;
+          btnShowRfid.textContent = originalText;
+        }
+      };
+
+      const registrarRfid = async () => {
+        hideRfidAlert();
+
+        const nropersona = Number(nropersonaEl.value) || 0;
+        if (!nropersona) {
+          showRfidAlert("Seleccione primero una persona.", "error");
+          return;
+        }
+
+        const identificador = rfidIdentificadorEl.value.trim();
+        if (!identificador) {
+          showRfidAlert("Debe ingresar el identificador RFID.", "error");
+          return;
+        }
+
+        const payload = {
+          idcia: IDCIA,
+          nropersona,
+          tipo: "rfid",
+          identificador,
+          activo: rfidActivoEl.checked,
+        };
+
+        btnRegisterRfid.disabled = true;
+        const originalText = btnRegisterRfid.textContent;
+        btnRegisterRfid.textContent = "Registrando...";
+
+        try {
+          const response = await fetch(API_CREDENTIAL_URL, {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          let data = {};
+          const text = await response.text();
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (e) {
+            data = { raw: text };
+          }
+
+          if (!response.ok) {
+            const msg = extractErrorMessage(data, `Error HTTP ${response.status}`);
+            showRfidAlert("El proceso falló: " + msg, "error");
+            return;
+          }
+
+          state.rfidExists = true;
+          rfidIdentificadorEl.disabled = true;
+          showRfidAlert("RFID registrado correctamente.", "success");
+        } catch (error) {
+          console.error("Error registrando RFID:", error);
+          showRfidAlert("El proceso falló: " + (error.message || "error de red"), "error");
+        } finally {
+          btnRegisterRfid.disabled = false;
+          btnRegisterRfid.textContent = originalText;
+        }
+      };
+
+      const l2Normalize = (vec) => {
+        let sum = 0;
+        for (let i = 0; i < vec.length; i++) sum += vec[i] * vec[i];
+        const norm = Math.sqrt(sum) || 1;
+        return Array.from(vec, (v) => v / norm);
+      };
+
+      const canvasToNCHWTensor = (canvas) => {
+        const { data } = canvas.getContext("2d").getImageData(0, 0, 112, 112);
+        const chw = new Float32Array(3 * 112 * 112);
+        const plane = 112 * 112;
+        for (let i = 0; i < plane; i++) {
+          const r = data[i * 4];
+          const g = data[i * 4 + 1];
+          const b = data[i * 4 + 2];
+          chw[i] = (r - 127.5) / 128.0;
+          chw[plane + i] = (g - 127.5) / 128.0;
+          chw[2 * plane + i] = (b - 127.5) / 128.0;
+        }
+        return new ort.Tensor("float32", chw, [1, 3, 112, 112]);
+      };
+
+      const fetchModelWithCache = async (url) => {
+        let cache = null;
+        try {
+          if (typeof caches !== "undefined") {
+            cache = await caches.open(MODEL_CACHE);
+            const cached = await cache.match(url);
+            if (cached) {
+              console.log("Modelo ONNX cargado desde caché");
+              return await cached.arrayBuffer();
+            }
+          }
+        } catch (err) {
+          console.debug("Cache API no disponible, se descargará directamente", err);
+          cache = null;
+        }
+
+        const response = await fetch(url, { mode: "cors" });
+        if (!response.ok) {
+          throw new Error(`Error al descargar modelo: HTTP ${response.status}`);
+        }
+
+        if (cache) {
+          try {
+            await cache.put(url, response.clone());
+          } catch (err) {
+            console.debug("Fallo al escribir en caché, se continúa con la inferencia", err);
+          }
+        }
+
+        return await response.arrayBuffer();
+      };
+
+      const calcularBBoxDesdeDimensiones = (lm, width, height) => {
+        let minX = 1, minY = 1, maxX = 0, maxY = 0;
+        for (const p of lm) {
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        }
+        const padX = (maxX - minX) * 0.15;
+        const padY = (maxY - minY) * 0.15;
+        const sx = Math.max(0, (minX - padX) * width);
+        const sy = Math.max(0, (minY - padY) * height);
+        const sw = Math.min(width - sx, (maxX - minX + padX * 2) * width);
+        const sh = Math.min(height - sy, (maxY - minY + padY * 2) * height);
+        return { sx, sy, sw, sh };
+      };
+
+      const dibujarOverlayFacial = (lm) => {
+        // Ajustar el tamaño interno del canvas al tamaño real del video
+        if (faceOverlayEl.width !== faceVideoEl.videoWidth || faceOverlayEl.height !== faceVideoEl.videoHeight) {
+          faceOverlayEl.width = faceVideoEl.videoWidth || 320;
+          faceOverlayEl.height = faceVideoEl.videoHeight || 240;
+        }
+
+        faceOverlayCtx.clearRect(0, 0, faceOverlayEl.width, faceOverlayEl.height);
+        if (!lm) return;
+
+        const { sx, sy, sw, sh } = calcularBBoxDesdeDimensiones(
+          lm,
+          faceVideoEl.videoWidth,
+          faceVideoEl.videoHeight
+        );
+        const cx = sx + sw / 2;
+        const cy = sy + sh / 2;
+
+        faceOverlayCtx.lineWidth = Math.max(2, Math.round(faceVideoEl.videoWidth / 200));
+        faceOverlayCtx.strokeStyle = "#00e676";
+        faceOverlayCtx.beginPath();
+        faceOverlayCtx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+        faceOverlayCtx.stroke();
+      };
+      const loopDeteccionFacial = () => {
+        if (!faceReady || !faceLandmarker || !faceSession) return;
+        try {
+          const res = faceLandmarker.detectForVideo(faceVideoEl, performance.now());
+          const lm = res.faceLandmarks?.[0] || null;
+          dibujarOverlayFacial(lm);
+        } catch (err) {
+          console.debug("Error en loop detección facial:", err);
+        }
+      };
+
+      const iniciarCamaraFacial = async () => {
+        hideFaceAlert();
+
+        if (faceReady) {
+          showFaceAlert("La cámara ya está iniciada.", "success");
+          return;
+        }
+
+        btnInitFace.disabled = true;
+        const originalText = btnInitFace.textContent;
+        btnInitFace.textContent = "Iniciando...";
+
+        try {
+          if (!faceLandmarker) {
+            const vision = await FilesetResolver.forVisionTasks(
+              "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+            );
+            faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+                delegate: "GPU",
+              },
+              runningMode: "VIDEO",
+              numFaces: 1,
+            });
+          }
+
+          if (!faceSession) {
+            const modelUrl = "https://apivine.yepezg.com/shoot/w600k_r50.onnx";
+            const modelBytes = await fetchModelWithCache(modelUrl);
+            faceSession = await ort.InferenceSession.create(modelBytes, {
+              executionProviders: ["wasm"],
+            });
+          }
+
+          if (!navigator.mediaDevices?.getUserMedia) {
+            throw new Error("getUserMedia no disponible (¿contexto no seguro?)");
+          }
+
+          faceStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: 640, height: 480 },
+            audio: false,
+          });
+          faceVideoEl.srcObject = faceStream;
+          await faceVideoEl.play();
+
+          faceReady = true;
+          faceCameraWrap.style.display = "inline-block";
+          btnCaptureFace.style.display = "inline-flex";
+          btnCaptureFace.disabled = false;
+          btnInitFace.textContent = "Detener";
+          btnInitFace.disabled = false;
+
+          faceDetectTimer = setInterval(loopDeteccionFacial, 200);
+          showFaceAlert("Cámara lista. Presione 'Capturar embedding'.", "success");
+        } catch (err) {
+          console.error("Error iniciando cámara facial:", err);
+          showFaceAlert("El proceso falló: " + (err.message || "error"), "error");
+          detenerCamaraFacial();
+        }
+      };
+
+      const capturarEmbeddingFacial = async () => {
+        if (!faceLandmarker || !faceSession) return null;
+
+        const res = faceLandmarker.detectForVideo(faceVideoEl, performance.now());
+        const lm = res.faceLandmarks?.[0];
+        dibujarOverlayFacial(lm);
+        if (!lm) {
+          showFaceAlert("No se detectó ningún rostro.", "error");
+          return null;
+        }
+
+        const { sx, sy, sw, sh } = calcularBBoxDesdeDimensiones(
+          lm,
+          faceVideoEl.videoWidth,
+          faceVideoEl.videoHeight
+        );
+        faceCtx.drawImage(faceVideoEl, sx, sy, sw, sh, 0, 0, 112, 112);
+
+        const inputName = faceSession.inputNames[0];
+        const tensor = canvasToNCHWTensor(faceAlignedEl);
+        const outputs = await faceSession.run({ [inputName]: tensor });
+        const rawEmb = outputs[faceSession.outputNames[0]].data;
+
+        lastFaceEmbedding = l2Normalize(rawEmb);
+        return lastFaceEmbedding;
+      };
+
+      const registrarEmbeddingFacial = async () => {
+        hideFaceAlert();
+
+        const nropersona = Number(nropersonaEl.value) || 0;
+        if (!nropersona) {
+          showFaceAlert("Seleccione primero una persona.", "error");
+          return;
+        }
+
+        btnCaptureFace.disabled = true;
+        const originalText = btnCaptureFace.textContent;
+        btnCaptureFace.textContent = "Capturando...";
+
+        try {
+          const embedding = await capturarEmbeddingFacial();
+          if (!embedding) {
+            return;
+          }
+
+          const payload = {
+            idcia: IDCIA,
+            nropersona,
+            tipo: "facialEmbedding",
+            embedding,
+          };
+
+          const response = await fetch(API_CREDENTIAL_URL, {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          let data = {};
+          const text = await response.text();
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (e) {
+            data = { raw: text };
+          }
+
+          if (!response.ok) {
+            const msg = extractErrorMessage(data, `Error HTTP ${response.status}`);
+            showFaceAlert("El proceso falló: " + msg, "error");
+            return;
+          }
+
+          showFaceAlert("Embedding facial registrado correctamente.", "success");
+        } catch (error) {
+          console.error("Error registrando embedding facial:", error);
+          showFaceAlert("El proceso falló: " + (error.message || "error de red"), "error");
+        } finally {
+          btnCaptureFace.disabled = false;
+          btnCaptureFace.textContent = originalText;
+        }
+      };
+
+      const openModal = () => {
+        state.lastTrigger = document.activeElement;
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+        filterCodnipEl.focus();
+
+        hideState();
+        searchResults.hidden = true;
+        resultsBody.innerHTML = "";
+        paginationInfo.textContent = "—";
+        btnPrevPage.disabled = true;
+        btnNextPage.disabled = true;
+        state.pagina = 1;
+      };
+
+      const closeModal = () => {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+        if (state.lastTrigger && typeof state.lastTrigger.focus === "function") {
+          state.lastTrigger.focus();
+        }
+      };
+
+      btnOpenSearch.addEventListener("click", openModal);
+      btnCloseModal.addEventListener("click", closeModal);
+
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && modal.classList.contains("open")) {
+          closeModal();
+        }
+      });
+
+      searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.pagina = 1;
+        fetchPersonas(1);
+      });
+
+      btnClearFilters.addEventListener("click", () => {
+        filterCodnipEl.value = "";
+        filterNombreEl.value = "";
+        state.pagina = 1;
+        fetchPersonas(1);
+      });
+
+      btnPrevPage.addEventListener("click", () => {
+        if (state.pagina > 1) fetchPersonas(state.pagina - 1);
+      });
+
+      btnNextPage.addEventListener("click", () => {
+        if (state.pagina < state.paginas) fetchPersonas(state.pagina + 1);
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        await guardarPersona();
+      });
+
+      btnResetForm.addEventListener("click", () => {
+        limpiarFormulario();
+      });
+
+      btnAddPhone.addEventListener("click", () => {
+        addPhoneBlock();
+      });
+
+      btnRegisterPhones.addEventListener("click", async () => {
+        await registrarTelefonos();
+      });
+
+      btnShowRfid.addEventListener("click", async () => {
+        await buscarRfid();
+      });
+
+      btnRegisterRfid.addEventListener("click", async () => {
+        await registrarRfid();
+      });
+
+      btnInitFace.addEventListener("click", async () => {
+        if (faceReady) {
+          hideFaceAlert();
+          detenerCamaraFacial();
+          showFaceAlert("Cámara detenida.", "success");
+        } else {
+          await iniciarCamaraFacial();
+        }
+      });
+
+      btnCaptureFace.addEventListener("click", async () => {
+        await registrarEmbeddingFacial();
+      });
+
+      fechanacimientoEl.addEventListener("input", () => {
+        const value = fechanacimientoEl.value;
+        const valid = /^\d{4}\/\d{2}\/\d{2}$/.test(value);
+        fechanacimientoEl.setCustomValidity(
+          value === "" || valid ? "" : "Usa el formato YYYY/MM/DD"
+        );
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MQTT WebSocket - Acceso</title>
+
+  <!-- MQTT.js desde CDN -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      max-width: 820px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f5f7fa;
+      color: #1f2328;
+    }
+    h1 { font-size: 1.4rem; }
+    .card {
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    label { font-size: 0.875rem; font-weight: 600; display: block; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      height: 40px;
+      padding: 8px 10px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    button {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1px solid #d0d7de;
+      background: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #0969da;
+      color: #fff;
+      border-color: #0969da;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    #status {
+      font-size: 0.9rem;
+      color: #656d76;
+      margin-top: 10px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <h1>Notificaciones RFID (MQTT sobre WebSocket)</h1>
+
+  <!-- Oculta la tarjeta de configuración del broker -->
+  <div id="card_broker" class="card" style="display:none;">
+    <label for="brokerUrl">Broker WebSocket</label>
+    <input id="brokerUrl" type="text" value="wss://mqtt.yepezg.com/mqtt" />
+
+    <label for="topics" style="margin-top:12px;">Tópicos (separados por coma)</label>
+    <input id="topics" type="text" value="1/esp32-001/rfid" />
+
+    <label for="clientId" style="margin-top:12px;">Client ID</label>
+    <input id="clientId" type="text" readonly />
+
+    <div class="row">
+      <button id="btnConnect" class="primary">Conectar y suscribir</button>
+      <button id="btnDisconnect" disabled>Desconectar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="status">Estado: esperando conexión...</div>
+  </div>
+
+  <script>
+    // Genera un ID estable por pestaña
+    function getTabId() {
+      const KEY = "mqtt_tab_id";
+      try {
+        let id = sessionStorage.getItem(KEY);
+        if (!id) {
+          id = (crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : "tab-" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16);
+          sessionStorage.setItem(KEY, id);
+        }
+        return id;
+      } catch (e) {
+        // Si sessionStorage no está disponible
+        return (crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : "tab-" + Math.random().toString(16).slice(2, 10) + Date.now().toString(16);
+      }
+    }
+
+    const CLIENT_ID = "web-rfid-" + getTabId();
+
+    const brokerInput = document.getElementById("brokerUrl");
+    const topicsInput = document.getElementById("topics");
+    const clientIdInput = document.getElementById("clientId");
+    const btnConnect = document.getElementById("btnConnect");
+    const btnDisconnect = document.getElementById("btnDisconnect");
+    const statusEl = document.getElementById("status");
+
+    clientIdInput.value = CLIENT_ID;
+
+    let client = null;
+
+    function setStatus(msg) {
+      statusEl.textContent = "Estado: " + msg;
+    }
+
+    function parseTopics() {
+      return topicsInput.value
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+    }
+
+    function connect() {
+      if (client) {
+        client.end(true);
+        client = null;
+      }
+
+      const url = brokerInput.value.trim();
+      const topics = parseTopics();
+
+      if (!url) {
+        setStatus("error: URL del broker vacía");
+        return;
+      }
+      if (topics.length === 0) {
+        setStatus("error: sin tópicos para suscribir");
+        return;
+      }
+
+      setStatus("conectando...");
+      btnConnect.disabled = true;
+
+      client = mqtt.connect(url, {
+        clientId: CLIENT_ID,
+        clean: false,
+        reconnectPeriod: 3000,
+        connectTimeout: 5000,
+      });
+
+      client.on("connect", () => {
+        setStatus("conectado");
+        btnDisconnect.disabled = false;
+        btnConnect.disabled = false;
+        console.log("MQTT conectado a", url, "clientId:", CLIENT_ID);
+
+        client.subscribe(topics, { qos: 1 }, (err, granted) => {
+          if (err) {
+            console.error("Error al suscribir:", err.message);
+            return;
+          }
+          granted.forEach((g) => {
+            console.log(`Suscrito a ${g.topic} (QoS ${g.qos})`);
+          });
+        });
+      });
+
+      client.on("message", (topic, message) => {
+        const raw = message.toString();
+        let parsed = raw;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (e) {
+          // se deja como texto
+        }
+        console.log("Mensaje MQTT:", topic, parsed);
+      });
+
+      client.on("reconnect", () => {
+        setStatus("reconectando...");
+        console.log("MQTT reconectando...");
+      });
+
+      client.on("offline", () => {
+        setStatus("desconectado (offline)");
+      });
+
+      client.on("close", () => {
+        setStatus("desconectado");
+        btnDisconnect.disabled = true;
+        btnConnect.disabled = false;
+      });
+
+      client.on("error", (err) => {
+        console.error("MQTT error:", err);
+        setStatus("error: " + (err.message || err));
+      });
+    }
+
+    function disconnect() {
+      if (!client) return;
+      client.end(true, () => {
+        client = null;
+        setStatus("desconectado manualmente");
+        btnDisconnect.disabled = true;
+        btnConnect.disabled = false;
+        console.log("MQTT desconectado manualmente");
+      });
+    }
+
+    btnConnect.addEventListener("click", connect);
+    btnDisconnect.addEventListener("click", disconnect);
+
+    // Conexión automática al cargar la página
+    window.addEventListener("DOMContentLoaded", () => {
+      connect();
+    });
+  </script>
+</body>
+</html>
